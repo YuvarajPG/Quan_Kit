@@ -131,11 +131,14 @@ function accountButton(){
 }
 function accountPanel(){
  if(guest){
-  openModal("Your account",`<h3>Guest mode</h3><p>Progress is saved in this browser. Sign in to sync across devices.</p>
-  <div id="google-slot" style="min-height:40px" aria-live="polite">${document.querySelector('meta[name="google-ready"]').content==="yes"?"":"<p>Google sign-in unavailable. Continue as guest.</p>"}</div>
-  <div class="install-info">${installed?"":btn("install",ic("download",18)+"Install app","btn secondary")}</div>
-  <div class="modal-bottom">${btn("close","Continue as guest","btn secondary")}</div>`);
-  if(document.querySelector('meta[name="google-ready"]').content==="yes")void googleLogin();
+  openModal("Your account",`<section class="guest-panel">
+   <div class="guest-summary"><span class="tile blue">${ic("user-round",22)}</span><div><h3>Guest mode</h3><p>Progress is saved in this browser. Sign in to sync across devices.</p></div></div>
+   <div class="guest-actions">
+    <div id="google-slot" aria-live="polite">${googleEnabled?'<div class="google-loading" role="status"><span></span>Google…</div>':"<p>Google sign-in unavailable. Continue as guest.</p>"}</div>
+    ${installed?"":btn("install",ic("download",18)+"Install app","btn secondary")}
+    ${btn("close","Continue as guest","link guest-continue")}
+   </div></section>`);
+  if(googleEnabled)void googleLogin();
   return;
  }
  openModal("Your account",`<div class="account-line"><span class="tile blue">${ic("user-round",23)}</span><h3 id="profile-email"></h3></div>
@@ -208,16 +211,44 @@ async function launch(){
    history.replaceState(null,"","/");showInstall();
  }
 }
-let googleScript;
+const googleEnabled=guest&&document.querySelector('meta[name="google-ready"]')?.content==="yes";
+let googleScript,googleConfig,requestedAt=0;
+function loadGoogle(){
+ if(window.google?.accounts?.id)return Promise.resolve();
+ return googleScript??=new Promise((ok,fail)=>{
+  const script=document.createElement("script");
+  script.src="https://accounts.google.com/gsi/client";
+  script.async=true;
+  const timer=setTimeout(()=>script.onerror(),12000);
+  script.onload=()=>{clearTimeout(timer);ok()};
+  script.onerror=()=>{clearTimeout(timer);googleScript=null;script.remove();fail()};
+  document.head.append(script);
+ });
+}
+function signInConfig(){
+ // Start the short-lived nonce only on account interaction.
+ if(!googleConfig||Date.now()-requestedAt>240000){
+  requestedAt=Date.now();
+  googleConfig=fetch("/auth/google",{cache:"no-store",signal:AbortSignal.timeout(10000)})
+   .then(r=>{if(!r.ok)throw Error();return r.json()})
+   .catch(e=>{googleConfig=null;throw e});
+ }
+ return googleConfig;
+}
+if(googleEnabled){
+ const warm=()=>loadGoogle().catch(()=>{});
+ if(window.requestIdleCallback)window.requestIdleCallback(warm,{timeout:1200});
+ else setTimeout(warm,300);
+ document.addEventListener("pointerdown",e=>{
+  if(e.target.closest('[data-action="account"]')){
+   warm();signInConfig().catch(()=>{});
+  }
+ },{passive:true});
+}
 async function googleLogin(){
  const box=$("#google-slot");
  try{
-  const response=await fetch("/auth/google");
-  if(!response.ok)throw Error();
-  const config=await response.json();
-  if(!window.google?.accounts?.id)await (googleScript??=new Promise((ok,fail)=>{
-   const script=document.createElement("script");script.src="https://accounts.google.com/gsi/client";script.onload=ok;script.onerror=()=>{googleScript=null;script.remove();fail()};document.head.append(script);
-  }));
+  const [config]=await Promise.all([signInConfig(),loadGoogle()]);
   if(!box.isConnected||!modal.open)return;
   google.accounts.id.initialize({...config,auto_select:false,callback:async ({credential})=>{
    try{
@@ -227,8 +258,15 @@ async function googleLogin(){
      if(confirm(tr("Move guest progress into this account?")))sessionStorage.setItem("importPractice","1");
     }
     location.replace("/");
-   }catch{notify(tr("Google sign-in unavailable. Continue as guest."))}
+   }catch{googleConfig=null;notify(tr("Google sign-in unavailable. Continue as guest."))}
   }});
-  box.replaceChildren();google.accounts.id.renderButton(box,{theme:"outline",size:"large",width:Math.min(400,box.clientWidth),locale:language});
+  const mount=document.createElement("div");
+  mount.className="google-mount";
+  box.append(mount);
+  const ready=()=>box.querySelector(".google-loading")?.remove();
+  google.accounts.id.renderButton(mount,{theme:"outline",size:"large",width:Math.min(400,box.clientWidth),locale:language});
+  const frame=mount.querySelector("iframe");
+  if(frame)frame.addEventListener("load",ready,{once:true});
+  setTimeout(ready,1500);
  }catch{box.textContent=tr("Google sign-in unavailable. Continue as guest.")}
 }
