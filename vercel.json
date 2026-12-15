@@ -7,9 +7,8 @@
   "rewrites":[
     {"source":"/","destination":"/api/quantkit"},
     {"source":"/api/progress","destination":"/api/quantkit?op=progress"},
-    {"source":"/signin-with-chatgpt","destination":"/api/quantkit?op=login"},
-    {"source":"/signout-with-chatgpt","destination":"/api/quantkit?op=logout"},
-    {"source":"/auth/finish","destination":"/api/quantkit?op=finish"},
+    {"source":"/auth/google","destination":"/api/quantkit?op=google"},
+    {"source":"/logout","destination":"/api/quantkit?op=logout"},
     {"source":"/:asset([a-z]+\\.js)","destination":"/api/quantkit?op=asset&file=:asset"}
   ],
   "functions":{"api/quantkit.mjs":{"includeFiles":"web/**"}},

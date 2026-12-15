@@ -521,3 +521,26 @@ details[open] summary>.icon{transform:rotate(180deg)}
  .brand{font-size:1.2rem}
 }
 
+.lang-btn,.lang-choice{display:flex;align-items:center;justify-content:space-between;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:12px;font-weight:700;cursor:pointer}
+.lang-btn{font-size:14px;padding:9px 8px;gap:3px}
+.lang-choice{width:100%;margin-bottom:8px;padding:14px 16px}
+.lang-choice.picked,.lang-btn:hover{background:var(--light);color:var(--accent);border-color:var(--accent)}
+#google-slot,.cloud-panel .btn{margin-top:16px}
+html:not(:lang(en)) :is(.actions,.resources,.summary-actions,.segments-control,.tools,.sync-controls){flex-wrap:wrap}
+html:not(:lang(en)) :is(.topic,.btn,.nav-item,.link,.field button,.difficulty,.mobile-topics,.streak){white-space:normal;height:auto;line-height:1.55;letter-spacing:normal}
+html:not(:lang(en)) .topic{min-height:52px;text-align:left}
+html:not(:lang(en)) .btn{padding-block:11px}
+html:not(:lang(en)) .difficulty{min-height:36px;max-width:48%}
+html:not(:lang(en)) :is(.hero h1,.metric,.goal h3,.subject,.scoreboard span){overflow-wrap:anywhere;line-height:1.5;letter-spacing:normal}
+html:not(:lang(en)) .resources .icon{display:none}
+@media(max-width:1100px){.tools .streak,.tools .vline{display:none}}
+@media(max-width:760px){
+ html:not(:lang(en)) .nav-item{font-size:.74rem;flex:1;min-width:0;padding:6px 2px}
+ html:not(:lang(en)) :is(.actions,.resources){gap:8px}
+ html:not(:lang(en)) .actions .btn{flex:1 1 auto}
+ html:not(:lang(en)) .resource{font-size:.79rem;padding-inline:9px}
+ html:not(:lang(en)) .mobile-topics{font-size:1.22rem;text-align:left}
+ html:not(:lang(en)) .hero>div{max-width:100%;width:100%}
+ html:not(:lang(en)) .hero .calc{opacity:.18}
+ html:not(:lang(en)) .metric span:not(.tile){font-size:.78rem}
+}

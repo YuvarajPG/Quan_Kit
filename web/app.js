@@ -6,7 +6,7 @@ let data=initial(),view=data.active?"quiz":"practice",settings={t:-1,d:0,count:1
 let report=null, toastTimer;
 function notify(message,ms=2600){
  const toast=$("#toast");
- toast.textContent=message;toast.classList.add("visible");
+ toast.textContent=tr(message);toast.classList.add("visible");
  clearTimeout(toastTimer);toastTimer=setTimeout(()=>toast.classList.remove("visible"),ms);
 }
 function day(offset=0,at=new Date()){
@@ -46,7 +46,7 @@ function renderHead(){
  const dark=getTheme()==="dark",action=dark?"Switch to light theme":"Switch to dark theme",s=streak();
  $("#head").innerHTML=`<div class="brand"><img src="./logo.svg" width="38" height="38" alt="">Quant<span>Kit</span></div>
  <nav aria-label="Main">${[["practice","book-open","Practice"],["quiz","timer","Timed quiz"],["progress","chart-no-axes-column","Progress"]].map(([id,icon,label])=>btn("view",ic(icon)+label,"nav-item "+(view===id?"selected":""),`data-id="${id}" ${view===id?'aria-current="page"':""}`)).join("")}</nav>
- <div class="tools"><span class="streak" title="Days in a row with at least one submitted answer">${ic("streak",22)}${s} day streak</span><span class="vline"></span>${btn("theme",ic(dark?"sun":"moon",21),"icon-btn theme",`title="${action}" aria-label="${action}"`)}${accountButton()}</div>`;
+ <div class="tools"><span class="streak" title="Days in a row with at least one submitted answer">${ic("streak",22)}${s} day streak</span><span class="vline"></span>${btn("theme",ic(dark?"sun":"moon",21),"icon-btn theme",`title="${action}" aria-label="${action}"`)}${btn("language",language.toUpperCase()+ic("chevron-down",14),"lang-btn",'aria-label="Language"')}${accountButton()}</div>`;
 }
 function hero(h,sub,actions="",cls=""){
  return `<section class="hero ${cls}"><div><h1>${h}</h1><p>${sub}</p>${actions}</div><img src="./calc.svg" width="450" height="232" alt="" class="calc"></section>`;
@@ -59,10 +59,10 @@ function goal(){
  return `<section class="card goal"><div class="ring ${reach?"done":""}" style="--complete:${Math.min(done/data.goal*100,100)}%"><div>${ic(reach?"check":"bolt",26)}</div></div><div><h3>Daily goal</h3><p><strong>${done}</strong> / ${data.goal} questions</p></div>${btn("edit-goal",ic("pencil",16),"icon-btn edit",'aria-label="Edit daily goal" title="Edit daily goal"')}</section>`;
 }
 function getSet(){
- const key=data.topic+"-"+data.d;
+ const key=practiceKey();
  if(!data.sets[key]){
    const fresh=Object.keys(data.sets).length===0;
-   data.sets[key]=QuantState.prepare({index:0,qs:makeSet(data.topic,data.d,10,fresh)});
+   data.sets[key]=QuantState.prepare({index:0,qs:practiceSet(data.topic,data.d,10,fresh)});
    save();
  }
  return data.sets[key];
@@ -113,6 +113,7 @@ function questionCard(s,quiz){
 }
 function openModal(title,content){
  modal.innerHTML=`<div class="modal-header"><h2 id="dialog-title">${title}</h2>${btn("close",ic("x",21),"icon-btn",'aria-label="Close"')}</div><div class="modal-content">${content}</div>`;
+ translate(modal);
  if(!modal.open)modal.showModal();
  modal.scrollTop=0;document.body.classList.add("locked");
 }
@@ -122,6 +123,7 @@ modal.addEventListener("click",e=>{
  if(e.target===modal&&(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom))modal.close();
 });
 function formula(){
+ if(language!=="en")return reference(false);
  const t=topics[data.topic];
  openModal(t.name+" formulas",`<p>${t.meaning}</p>${t.formulas.map(([title,eq,tip])=>`<div class="rule"><h3>${title}</h3><div class="equation">${eq}</div><p>${tip}</p></div>`).join("")}<div class="modal-bottom">${btn("examples",ic("lightbulb",18)+"Worked examples","btn secondary")}</div>`);
 }
@@ -150,6 +152,7 @@ const samples=[
  ]
 ];
 function examples(){
+ if(language!=="en")return reference(true);
  openModal(topics[data.topic].name+" examples",samples[data.topic].map(([text,...lines],i)=>`<div class="example"><div class="eyebrow">Example ${i+1}</div><h3>${text}</h3>${steps({steps:lines})}</div>`).join("")+`<div class="modal-bottom">${btn("formula",ic("book-open",18)+"Formulas","btn secondary")}</div>`);
 }
 
@@ -209,7 +212,7 @@ function summary(s,quiz){
 }
 function progressView(){
  const [all,right]=data.stats.reduce(([a,b],[n,c])=>[a+n,b+c],[0,0]);
- const days=seq(7,-6).map(off=>{const dt=new Date();dt.setDate(dt.getDate()+off);return {name:dt.toLocaleDateString("en",{weekday:"short"}),n:data.daily[day(off)]||0}});
+ const days=seq(7,-6).map(off=>{const dt=new Date();dt.setDate(dt.getDate()+off);return {name:dt.toLocaleDateString(language,{weekday:"short"}),n:data.daily[day(off)]||0}});
  const max=Math.max(data.goal,...days.map(x=>x.n));
  return `<div class="progress-page"><div class="page-title progress-top"><div><h1>Your progress</h1><p>Accuracy counts submitted answers only.</p></div><div class="sync-controls">${btn("account",'<span class="sync-glyph">'+ic(syncIcon(),21)+'</span><span class="sync-text">'+syncLabel[phase]+'</span>',"link sync-link")}${installed?"":btn("install",ic("download",18)+"Install app","btn secondary")}</div></div>
  <div class="metrics">${[[all,"Answered","circle-check","blue"],[pct(right,all),"Accuracy","target","teal"],[right,"Correct","check","purple"]].map(([n,name,icon,color])=>`<div class="card metric"><span class="tile ${color}">${ic(icon,23)}</span><div><strong>${n}</strong><span>${name}</span></div></div>`).join("")}${goal()}</div>
@@ -218,12 +221,13 @@ function progressView(){
  return btn("topic",topicIcon(i)+`<span class="subject">${t.name}<small>${n?c+" of "+n+" correct":"No answers yet"}</small></span><span class="bar"><i style="width:${n?c/n*100:0}%"></i></span><b>${pct(c,n)}</b>${ic("chevron-right",17)}`,"statrow",`data-id="${i}"`);
  }).join("")}</section>
  <div><section class="card activity"><h2>Last 7 days</h2><p>Questions answered each day</p><div class="chart">${days.map(({name,n})=>`<div><b>${n}</b><div class="track"><div style="height:${n/max*100}%"></div></div><span>${name}</span></div>`).join("")}</div></section>
- <section class="card history"><h2>Timed quizzes</h2>${data.quizzes.length?`<div class="history-list">${data.quizzes.map(x=>`<div class="row"><div><b>${x.topic===-1?"All topics":topics[x.topic].name} · ${levels[x.level]||"Mixed"}</b><small>${new Date(x.date).toLocaleDateString("en-GB",{month:"short",day:"numeric",year:"numeric"})} · ${timeText(x.duration)}</small></div><strong>${x.correct}/${x.n}</strong></div>`).join("")}</div>${btn("last","Review latest quiz","link")}`:`<p>Take your first quiz to see your scores here.</p>${btn("view","Set up a quiz","btn secondary",'data-id="quiz"')}`}</section></div>
+ <section class="card history"><h2>Timed quizzes</h2>${data.quizzes.length?`<div class="history-list">${data.quizzes.map(x=>`<div class="row"><div><b>${x.topic===-1?"All topics":topics[x.topic].name} · ${levels[x.level]||"Mixed"}</b><small>${new Date(x.date).toLocaleDateString(language,{month:"short",day:"numeric",year:"numeric"})} · ${timeText(x.duration)}</small></div><strong>${x.correct}/${x.n}</strong></div>`).join("")}</div>${btn("last","Review latest quiz","link")}`:`<p>Take your first quiz to see your scores here.</p>${btn("view","Set up a quiz","btn secondary",'data-id="quiz"')}`}</section></div>
  </div></div>`;
 }
 function render(top=false){
  renderHead();
  app.innerHTML=view==="practice"?practice():view==="progress"?progressView():quizView();
+ translate($("#head"));translate(app);
  if(top)window.scrollTo(0,0);
  document.title=({practice:"Practice",progress:"Progress",quiz:"Timed quiz"})[view]+" · QuantKit";
 }
@@ -285,16 +289,16 @@ function confirmFinish(){
 }
 function startQuiz(){
  const {t,d,count,time}=settings;
- data.active=QuantState.prepare({qs:makeSet(t,d,count),index:0,t,d,limit:time*60,deadline:Date.now()+time*60000});mark(data.active);
+ data.active=QuantState.prepare({qs:practiceSet(t,d,count),index:0,t,d,limit:time*60,deadline:Date.now()+time*60000});mark(data.active);
  persist(true);
 }
-const handlers={
+const handlers={language:languagePanel,chooseLang:chooseLanguage,locate:locateLanguage,google:googleLogin,
  "account":accountPanel,"refresh":()=>sync(true),"install":showInstall,"install-native":installNative,"logout":logout,
  "theme":()=>{
   const theme=getTheme()==="light"?"dark":"light";
   document.documentElement.dataset.theme=theme;
   try{localStorage.setItem("quantkit.theme",theme)}catch{}
-  renderHead();
+  renderHead();translate($("#head"));
  },
  "view":b=>navigate(b.dataset.id),
  "topics":()=>openModal("Choose a topic",topicsMenu()),
@@ -302,7 +306,7 @@ const handlers={
  "option":b=>selectChoice(+b.dataset.id),
  "formula":formula,"examples":examples,"close":()=>modal.close(),"edit-goal":chooseGoal,
  "submit":submit,"reveal":reveal,"advance":()=>advance(),"skip":()=>advance(true),
- "restart":()=>{data.sets[data.topic+"-"+data.d]=QuantState.prepare({qs:makeSet(data.topic,data.d),index:0});data.navAt=Date.now();persist(true)},
+ "restart":()=>{data.sets[practiceKey()]=QuantState.prepare({qs:practiceSet(data.topic,data.d),index:0});data.navAt=Date.now();persist(true)},
  "setting":b=>{settings[b.dataset.key]=+b.dataset.id;render()},
  "start":startQuiz,"finish":confirmFinish,"confirm":()=>finishQuiz(),
  "clear":()=>{const s=data.active;s.qs[s.index].picked=null;mark(s,s.qs[s.index]);persist()},

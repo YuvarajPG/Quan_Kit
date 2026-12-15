@@ -1,9 +1,9 @@
 # QuantKit
 
-Install the web app from https://quantkit-practice.vercel.app in Chrome or Safari. Continue with ChatGPT using the owner's linked Google account.
+Open https://quantkit-practice.vercel.app to practise as a guest. Choose EN in the header for Hindi, Tamil or Telugu. Location is opt-in and only used locally for a rough language suggestion. Practice sets are separate by language. Timed quizzes retain their original question language.
 
-Run with Node 24. Run `npm test` to build and run the test suite. Vercel builds via scripts/vercel.mjs. The private ChatGPT Site uses scripts/build.mjs with its own .openai/hosting.json and D1 binding DB.
+Use Node 24 and run `npm test`. Vercel builds with scripts/vercel.mjs. The legacy private Sites build uses scripts/build.mjs and its separate hosting configuration.
 
-Both hosts require QUANTKIT_SESSION_KEY, QUANTKIT_DB_URL, QUANTKIT_DB_KEY and QUANTKIT_PUBLISHABLE_KEY in their secret stores. Vercel also needs QUANTKIT_OWNER (email). Use independent random keys for signing and database access. The existing database is provisioned. For a fresh database only, replace REPLACE_WITH_SHA256_HEX in database.sql with the hex SHA-256 digest of the DB key and run the migration. Update the fixed domains on both hosts if moving.
+For optional Google Identity Services, create a Google OAuth Web client with https://quantkit-practice.vercel.app as an authorized JavaScript origin. Set GOOGLE_CLIENT_ID on Vercel and redeploy. No client secret is required. Configure QUANTKIT_SESSION_KEY, QUANTKIT_DB_URL, QUANTKIT_PUBLISHABLE_KEY and QUANTKIT_DB_KEY in server environment settings. Use independent random keys for signing and database access. For a new database only, substitute the SHA-256 hex digest of the database key in database.sql before applying. The existing database is provisioned.
 
-The private Site signs short-lived browser-bound grants. Supabase stores progress with revision checks and imports existing D1 data on first read. Keep both deployments active.
+Google accounts use an ID derived from Google's stable subject. To preserve a legacy owner identity, configure QUANTKIT_OWNER with the verified Gmail address and QUANTKIT_OWNER_KEY with the corresponding original account hash. Never expose server credentials in the browser.

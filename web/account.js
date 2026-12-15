@@ -1,11 +1,12 @@
 "use strict";
 const accountKey=document.querySelector('meta[name="quant-account"]').content;
 const accountEmail=decodeURIComponent(document.querySelector('meta[name="quant-email"]').content);
+const guest=accountKey==="guest";
 const storeName="quantkit.v2."+accountKey;
 let canSave=true,revision=0,dirty=false,started=false,busy=false,again=false,version=0;
 let phase="loading",lastSync=0,delay,installPrompt=null;
 let installed=matchMedia("(display-mode: standalone)").matches||navigator.standalone===true;
-const syncLabel={loading:"Connecting…",saving:"Syncing…",ready:"Synced",queued:"Changes saved on this device",offline:"Offline · Sync pending",login:"Sign in again",error:"Sync paused",full:"Progress storage full"};
+const syncLabel={local:"On this device",loading:"Connecting…",saving:"Syncing…",ready:"Synced",queued:"Changes saved on this device",offline:"Offline · Sync pending",login:"Sign in again",error:"Sync paused",full:"Progress storage full"};
 const syncIcon=()=>phase==="ready"?"cloud-check":phase==="offline"||phase==="error"||phase==="login"?"cloud-off":"cloud-upload";
 function read(){
  try{return JSON.parse(localStorage.getItem(storeName))}catch{canSave=false;return null}
@@ -15,7 +16,15 @@ function cache(){
  catch{canSave=false;return false}
 }
 function initial(){
- const saved=read();
+ let saved=read();
+ if(!guest&&sessionStorage.getItem("importPractice")){
+  sessionStorage.removeItem("importPractice");
+  const local=JSON.parse(localStorage.getItem("quantkit.v2.guest")||"null");
+  if(local?.state){
+   saved={state:saved?QuantState.merge(saved.state,local.state):local.state,dirty:true,revision:saved?.revision||0};
+   localStorage.setItem(storeName,JSON.stringify(saved));localStorage.removeItem("quantkit.v2.guest");
+  }
+ }
  if(saved){revision=saved.revision;dirty=saved.dirty;return saved.state}
  let legacy=null;
  try{
@@ -31,7 +40,7 @@ function initial(){
  return state;
 }
 function updateStatus(value){
- phase=value;
+ phase=guest?"local":value;
  const title=syncLabel[phase];
  const badge=document.querySelector(".account");
  if(badge){badge.dataset.status=phase;badge.title="Account · "+title}
@@ -70,6 +79,7 @@ async function callApi(method,body){
  return response.status===204?null:response.json();
 }
 async function sync(manual=false){
+ if(guest){updateStatus("local");return}
  if(busy){again=true;return}
  if(!navigator.onLine){updateStatus("offline");if(manual)notify("Reconnect to sync.");return}
  busy=true;
@@ -120,11 +130,18 @@ function accountButton(){
  return btn("account",/^[A-Z0-9]$/.test(first)?first:ic("user-round",21),"account",`data-status="${phase}" title="Account · ${syncLabel[phase]}" aria-label="Account, sync and app installation" aria-haspopup="dialog"`);
 }
 function accountPanel(){
- openModal("Your account",`<div class="account-line"><span class="tile blue">${ic("user-round",23)}</span><div><h3 id="profile-email"></h3><p>Private account · Signed in with ChatGPT</p></div></div>
+ if(guest){
+  openModal("Your account",`<h3>Guest mode</h3><p>Progress is saved in this browser. Sign in to sync across devices.</p>
+  <div id="google-slot">${document.querySelector('meta[name="google-ready"]').content==="yes"?btn("google","Sign in with Google","btn primary"):"<p>Google sign-in unavailable. Continue as guest.</p>"}</div>
+  <div class="install-info">${installed?"":btn("install",ic("download",18)+"Install app","btn secondary")}</div>
+  <div class="modal-bottom">${btn("close","Continue as guest","btn secondary")}</div>`);
+  return;
+ }
+ openModal("Your account",`<div class="account-line"><span class="tile blue">${ic("user-round",23)}</span><h3 id="profile-email"></h3></div>
  <section class="cloud-panel"><div class="account-line"><span class="sync-glyph">${ic(syncIcon(),21)}</span><div><h3 class="sync-text">${syncLabel[phase]}</h3><p id="sync-desc"></p></div></div>
  <p>Your answers, practice sets, quizzes and daily goal sync between devices using this account.</p>
- <div class="account-buttons">${btn("refresh",ic("refresh-cw",16)+"Sync now","btn secondary")}<a class="btn primary" href="/signin-with-chatgpt?return_to=%2F" target="_top" id="renew" hidden>Sign in</a></div></section>
- <div class="install-info"><h3>QuantKit on your phone</h3><p>To open the same progress on another device, choose Continue with ChatGPT, then Continue with Google using this Gmail account.</p>
+ <div class="account-buttons">${btn("refresh",ic("refresh-cw",16)+"Sync now","btn secondary")}<a class="btn primary" href="/" target="_top" id="renew" hidden>Sign in</a></div></section>
+ <div class="install-info"><h3>QuantKit on your phone</h3><p>Sign in with the same Google account on your other devices.</p>
  ${installed?`<div class="installed">${ic("circle-check",18)} Running as an app</div>`:btn("install",ic("download",18)+"Install app","btn primary")}</div>
  <div class="sign-row">${btn("logout",ic("log-out",17)+"Sign out","link")}</div>`);
  $("#profile-email").textContent=accountEmail;updateStatus(phase);
@@ -153,11 +170,11 @@ async function logout(){
  if(dirty||busy){
    await sync();
    if(dirty||busy){
-     openModal("Sync in progress",`<p>Some answers are still on this device. Sync them before signing out to see them on another device.</p><div class="modal-bottom">${btn("account","Back to account","btn secondary")}<a class="btn primary" href="/signout-with-chatgpt?return_to=%2F" target="_top">Sign out anyway</a></div>`);
+     openModal("Sync in progress",`<p>Some answers are still on this device. Sync them before signing out to see them on another device.</p><div class="modal-bottom">${btn("account","Back to account","btn secondary")}<a class="btn primary" href="/logout" target="_top">Sign out anyway</a></div>`);
      return;
    }
  }
- openModal("Sign out of QuantKit?",`<p>Your synced progress stays in your account. You can return with the same login.</p><div class="modal-bottom">${btn("close","Cancel","btn secondary")}<a class="btn primary" href="/signout-with-chatgpt?return_to=%2F" target="_top">Sign out</a></div>`);
+ openModal("Sign out of QuantKit?",`<p>Your synced progress stays in your account. You can return with the same login.</p><div class="modal-bottom">${btn("close","Cancel","btn secondary")}<a class="btn primary" href="/logout" target="_top">Sign out</a></div>`);
 }
 window.addEventListener("beforeinstallprompt",e=>{
  e.preventDefault();installPrompt=e;
@@ -189,4 +206,26 @@ async function launch(){
  if(new URLSearchParams(location.search).has("install")){
    history.replaceState(null,"","/");showInstall();
  }
+}
+async function googleLogin(){
+ const box=$("#google-slot");
+ try{
+  const response=await fetch("/auth/google");
+  if(!response.ok)throw Error();
+  const config=await response.json();
+  if(!window.google)await new Promise((ok,fail)=>{
+   const script=document.createElement("script");script.src="https://accounts.google.com/gsi/client";script.onload=ok;script.onerror=fail;document.head.append(script);
+  });
+  google.accounts.id.initialize({...config,auto_select:false,callback:async ({credential})=>{
+   try{
+    const r=await fetch("/auth/google",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({credential})});
+    if(!r.ok)throw Error();
+    if(Object.keys(data.events).length||data.active){
+     if(confirm(tr("Move guest progress into this account?")))sessionStorage.setItem("importPractice","1");
+    }
+    location.replace("/");
+   }catch{notify(tr("Google sign-in unavailable. Continue as guest."))}
+  }});
+  box.replaceChildren();google.accounts.id.renderButton(box,{theme:"outline",size:"large",locale:language});
+ }catch{box.textContent=tr("Google sign-in unavailable. Continue as guest.")}
 }

@@ -7,7 +7,7 @@ self.addEventListener("fetch",event=>{
  if(u.origin!==self.location.origin||req.method!=="GET")return;
  if(req.mode==="navigate"&&u.pathname==="/"){
   event.respondWith(fetch(req).catch(()=>new Response(
-    '<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><title>QuantKit</title><main style="font:16px/1.6 system-ui;max-width:415px;padding:30px;margin:14vh auto;color:#192345"><h1>QuantKit</h1><p>Connect to the internet to open your private practice space. Your saved progress is still on this device.</p><a href="/">Try again</a></main>',
+    '<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><title>QuantKit</title><main style="font:16px/1.6 system-ui;max-width:415px;padding:30px;margin:14vh auto;color:#192345"><h1>QuantKit</h1><p>Connect to the internet to open QuantKit. Your saved progress is still on this device.</p><a href="/">Try again</a></main>',
     {headers:{"Content-Type":"text/html; charset=utf-8"}})));
  }else if(files.has(u.pathname)){
    event.respondWith((async()=>{
