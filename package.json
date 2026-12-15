@@ -1,0 +1,11 @@
+{
+ "name":"quantkit",
+ "private":true,
+ "scripts":{
+   "dev":"node scripts/dev.mjs",
+   "build":"node scripts/build.mjs",
+   "test":"node scripts/build.mjs && node tests/content.cjs && node --test tests/*.mjs",
+   "db:generate":"drizzle-kit generate"
+ },
+ "devDependencies":{"drizzle-kit":"0.31.10","drizzle-orm":"0.45.2"}
+}

@@ -1,0 +1,26 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {begin,identity,session,verify} from '../lib/session.mjs';
+import {serve} from '../worker/index.mjs';
+import handler from '../api/quantkit.mjs';
+test("Owner-only handoff, verifier, session and protected API",async t=>{
+ process.env.QUANTKIT_SESSION_KEY='test-only';
+ process.env.QUANTKIT_OWNER='owner@example.com';
+ t.mock.method(globalThis,'fetch',async()=>Response.json({revision:0,state:null}));
+ const a=begin(),v=a.cookie.split(';')[0].split('=')[1];
+ const r=await serve(new Request(a.url,{headers:{'oai-authenticated-user-id':'123','oai-authenticated-user-email':process.env.QUANTKIT_OWNER}}),process.env,{});
+ assert.equal(r.status,303);
+ const grant=r.headers.get('Location').split('#grant=')[1],key=identity(grant,v);
+ assert.ok(key);
+ assert.equal(identity(grant,'invalid'),null);
+ assert.equal(identity(grant+'a',v),null);
+ const token=session(key);
+ assert.equal(verify('session',token).key,key);
+ const res={setHeader(){},end(body){this.body=body}};
+ const req={query:{op:'progress'},method:'GET',headers:{'x-quantkit-account':key},cookies:{}};
+ await handler(req,res);assert.equal(res.statusCode,401);
+ req.cookies['__Host-qk']=token;
+ await handler(req,res);assert.equal(res.statusCode,200);assert.equal(JSON.parse(res.body).revision,0);
+ process.env.QUANTKIT_OWNER='other@example.com';
+ assert.equal(identity(grant,v),null);
+});

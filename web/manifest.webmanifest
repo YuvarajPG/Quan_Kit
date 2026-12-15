@@ -1,0 +1,17 @@
+{
+ "id":"/",
+ "name":"QuantKit · Aptitude Practice",
+ "short_name":"QuantKit",
+ "description":"Practise quantitative aptitude and pick up your progress on any device.",
+ "start_url":"/?app=1",
+ "scope":"/",
+ "display":"standalone",
+ "background_color":"#f6f8fc",
+ "theme_color":"#315ef5",
+ "categories":["education","productivity"],
+ "icons":[
+  {"src":"/app-192.png","type":"image/png","sizes":"192x192","purpose":"any"},
+  {"src":"/app-512.png","type":"image/png","sizes":"512x512","purpose":"any"},
+  {"src":"/app-512.png","type":"image/png","sizes":"512x512","purpose":"maskable"}
+ ]
+}

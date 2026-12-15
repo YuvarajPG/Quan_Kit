@@ -1,0 +1,17 @@
+{
+  "framework":null,
+  "buildCommand":"node scripts/vercel.mjs",
+  "installCommand":"",
+  "outputDirectory":"public",
+  "regions":["bom1"],
+  "rewrites":[
+    {"source":"/","destination":"/api/quantkit"},
+    {"source":"/api/progress","destination":"/api/quantkit?op=progress"},
+    {"source":"/signin-with-chatgpt","destination":"/api/quantkit?op=login"},
+    {"source":"/signout-with-chatgpt","destination":"/api/quantkit?op=logout"},
+    {"source":"/auth/finish","destination":"/api/quantkit?op=finish"},
+    {"source":"/:asset([a-z]+\\.js)","destination":"/api/quantkit?op=asset&file=:asset"}
+  ],
+  "functions":{"api/quantkit.mjs":{"includeFiles":"web/**"}},
+  "headers":[{"source":"/(.*)","headers":[{"key":"Referrer-Policy","value":"no-referrer"},{"key":"X-Content-Type-Options","value":"nosniff"},{"key":"X-Frame-Options","value":"DENY"}]}]
+}
