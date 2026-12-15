@@ -132,9 +132,10 @@ function accountButton(){
 function accountPanel(){
  if(guest){
   openModal("Your account",`<h3>Guest mode</h3><p>Progress is saved in this browser. Sign in to sync across devices.</p>
-  <div id="google-slot">${document.querySelector('meta[name="google-ready"]').content==="yes"?btn("google","Sign in with Google","btn primary"):"<p>Google sign-in unavailable. Continue as guest.</p>"}</div>
+  <div id="google-slot" style="min-height:40px" aria-live="polite">${document.querySelector('meta[name="google-ready"]').content==="yes"?"":"<p>Google sign-in unavailable. Continue as guest.</p>"}</div>
   <div class="install-info">${installed?"":btn("install",ic("download",18)+"Install app","btn secondary")}</div>
   <div class="modal-bottom">${btn("close","Continue as guest","btn secondary")}</div>`);
+  if(document.querySelector('meta[name="google-ready"]').content==="yes")void googleLogin();
   return;
  }
  openModal("Your account",`<div class="account-line"><span class="tile blue">${ic("user-round",23)}</span><h3 id="profile-email"></h3></div>
@@ -207,15 +208,17 @@ async function launch(){
    history.replaceState(null,"","/");showInstall();
  }
 }
+let googleScript;
 async function googleLogin(){
  const box=$("#google-slot");
  try{
   const response=await fetch("/auth/google");
   if(!response.ok)throw Error();
   const config=await response.json();
-  if(!window.google)await new Promise((ok,fail)=>{
-   const script=document.createElement("script");script.src="https://accounts.google.com/gsi/client";script.onload=ok;script.onerror=fail;document.head.append(script);
-  });
+  if(!window.google?.accounts?.id)await (googleScript??=new Promise((ok,fail)=>{
+   const script=document.createElement("script");script.src="https://accounts.google.com/gsi/client";script.onload=ok;script.onerror=()=>{googleScript=null;script.remove();fail()};document.head.append(script);
+  }));
+  if(!box.isConnected||!modal.open)return;
   google.accounts.id.initialize({...config,auto_select:false,callback:async ({credential})=>{
    try{
     const r=await fetch("/auth/google",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({credential})});
@@ -226,6 +229,6 @@ async function googleLogin(){
     location.replace("/");
    }catch{notify(tr("Google sign-in unavailable. Continue as guest."))}
   }});
-  box.replaceChildren();google.accounts.id.renderButton(box,{theme:"outline",size:"large",locale:language});
+  box.replaceChildren();google.accounts.id.renderButton(box,{theme:"outline",size:"large",width:Math.min(400,box.clientWidth),locale:language});
  }catch{box.textContent=tr("Google sign-in unavailable. Continue as guest.")}
 }
