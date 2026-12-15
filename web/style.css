@@ -544,3 +544,20 @@ html:not(:lang(en)) .resources .icon{display:none}
  html:not(:lang(en)) .hero .calc{opacity:.18}
  html:not(:lang(en)) .metric span:not(.tile){font-size:.78rem}
 }
+
+/* Keep the guest actions aligned while Google's iframe loads. */
+dialog:has(.guest-panel){max-width:min(456px,calc(100vw - 30px))}
+.guest-summary{display:flex;align-items:flex-start;gap:13px}
+.guest-summary .tile{flex:none;width:40px;height:40px;border-radius:13px}
+.guest-summary p{margin:5px 0 0;line-height:1.5;font-size:.94rem;color:var(--mute)}
+.guest-actions{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;margin:22px auto 0;max-width:400px}
+.guest-actions #google-slot{margin:0;min-height:40px;position:relative;display:grid;align-items:center}
+.google-mount,.google-loading{grid-area:1/1;min-width:0}
+.google-mount{position:relative;z-index:1}
+.google-loading{display:flex;align-items:center;justify-content:center;gap:10px;height:40px;border-radius:5px;background:var(--washed);border:1px solid var(--line);color:var(--mute);font-size:.9rem}
+.google-loading span{width:15px;height:15px;border:2px solid var(--line);border-top-color:var(--blue);border-radius:50%;animation:qk-load .8s linear infinite}
+@keyframes qk-load{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.google-loading span{animation:none}}
+.guest-actions .btn,.guest-actions .guest-continue{width:100%;min-height:44px;height:auto;justify-content:center;white-space:normal;padding:9px 12px}
+.guest-actions .guest-continue{color:var(--accent);margin:0}
+@media(max-width:350px){.guest-summary .tile{display:none}}
