@@ -100,3 +100,38 @@ test("installable manifest, launch URL, icons, worker and private page caching",
  assert.match((await user.send("/sw.js")).headers.get("Content-Type"),/javascript/);
  assert.doesNotMatch(readFileSync("dist/server/index.js","utf-8"),/demo-device-test/);
 });
+
+test("Book practice and generated practice retain distinct synced sets",async()=>{
+ const client=await open({DB:localDb()},"reader").client();
+ const state=State.migrate(blank());
+ state.sets["0-0"]=session();
+ state.sets["book0-0"]=State.prepare({index:0,qs:math.bookPool(0)});
+ assert.equal((await client.api(0,state)).status,200);
+ const saved=(await (await client.api(-1)).json()).state;
+ assert.equal(saved.sets["book0-0"].qs[0].page,60);
+ assert.equal(saved.sets["0-0"].qs.length,10);
+});
+test("All 42 adapted examples have verified answers, choices and page references",()=>{
+ const common=(...a)=>a.reduce(math.gcd), multiple=(...a)=>a.reduce(math.lcm);
+ const expected=[
+  common(42,63,140),common(108,288,360),common(513,1134,1215),common(495,900,1665),common(1657-6,2037-5),common(132-62,237-132),
+  multiple(87,145),multiple(16,24,36,54),84/3,multiple(6,7,8,9,12)+1,Math.floor(99999/1260)*1260,multiple(20,25,35,40)-6,
+  200/50,6300/9,1340700/109,576*17/18,1660*5/2,7231800/17/12,
+  7*22.5/17.5,9*12/4,1600/25,22/2,10/2,56*9/8,
+  (354+281+623+518+447+702+876)/7,360-30-72-53-68-87,(8280-5*1227)/13,46*50,6*(5*32+80)/5,7*(42+35)-13*40,
+  1/(1/15-1/20),18*3/2,4*(1+2+3),1/(1/80+(7/8)/42),2+0.9/(1/10+1/20),(1-23/40)/(1/45+1/40),
+  82600/4,750/150*3.6,1.4/(2/3/4+1/3/5),1/(1/3/20+1/4/30+5/12/50),50,70/(60/3-60/4)
+ ];
+ const all=math.bookPool();
+ assert.equal(new Set(all.map(q=>q.page+"-"+q.example)).size,42);
+ assert.equal(all.length,42);
+ all.forEach((q,i)=>{
+  assert.ok(Math.abs(q.value-expected[i])<1e-7,q.text);
+  assert.ok(q.options.includes(q.value)&&new Set(q.options).size===4&&q.steps.length>=2);
+ });
+ for(let t=-1;t<7;t++)for(let d=-1;d<3;d++){
+  const pool=math.bookPool(t,d);
+  assert.equal(pool.length,(t<0?7:1)*(d<0?6:2));
+  assert.ok(math.bookCounts(t,d).every(n=>n<=pool.length&&n<=20));
+ }
+});
