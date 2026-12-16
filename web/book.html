@@ -1,0 +1,189 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>QuantKit · Full book</title>
+<style>
+*{box-sizing:border-box}body{--paper:#fff;--ink:#17264a;--muted:#56637c;--edge:#dae1f0;--accent:#2758ea;--soft:#edf2ff;background:#f3f6fb;color:var(--ink);font:15px/1.5 system-ui;margin:0}
+body.dark{--paper:#192339;--ink:#f5f7ff;--edge:#34435f;--muted:#bdc8df;--accent:#9cbaff;--soft:#283956;background:#101727;color-scheme:dark}
+main,header{width:min(1150px,95%);margin:auto}header,.row{display:flex;align-items:center;gap:9px;flex-wrap:wrap}header{padding:16px 0}header b{font-size:24px;letter-spacing:-1px;margin-right:auto}em{font-style:normal;color:var(--accent)}
+section,aside,article{background:var(--paper);border:1px solid var(--edge);border-radius:18px;padding:18px}#work{display:grid;grid-template-columns:286px minmax(0,1fr);gap:16px;align-items:start;margin-bottom:4rem}
+button,select,input,.pick{border:1px solid var(--edge);padding:9px 12px;border-radius:10px;background:var(--paper);color:var(--ink);font:600 14px system-ui;min-height:42px;max-width:100%;cursor:pointer}
+button:hover,button.active{border-color:var(--accent);color:var(--accent);background:var(--soft)}.primary,.pick{background:#2858eb;color:white;border-color:transparent}button:disabled{opacity:.55;cursor:default}label,small,summary,p{color:var(--muted)}label{display:block;font-size:13px;font-weight:600;margin:12px 0 5px}select{width:100%}h2,h3,p{margin:0 0 10px}h2{font-size:21px;line-height:1.3}
+#intro{max-width:590px;margin:7vh auto;padding:30px}.pick{display:inline-block}#intro input{display:none}#intro p{margin-bottom:20px}
+#stats{padding:11px 13px;border-radius:12px;background:var(--soft);margin:15px 0;font-size:14px}progress{width:100%;accent-color:var(--accent);height:8px}summary{cursor:pointer;font-weight:600;margin-top:12px}#sheet{height:clamp(260px,49vh,645px);overflow:auto;background:#e8ebf2;border:1px solid var(--edge);border-radius:12px;position:relative;overscroll-behavior:contain;margin:12px 0}
+#page{position:relative;margin:auto}#page img{width:100%;display:block}#mark{position:absolute;background:#ffdf4950;outline:2px solid #efa600;border-radius:3px;pointer-events:none}
+#letters button{flex:1;padding:8px}#letters .correct{color:#097840;background:#daf9ea}#letters .wrong{color:#ac3027;background:#ffe7e1}#result{font-weight:650;color:var(--accent);margin:9px 0}#answer .row button{flex-grow:1}
+#tools{justify-content:space-between;margin:10px 0}#tools input{width:65px;text-align:center;padding:4px}#tools button{padding:7px 10px}#timer{font-weight:700;color:var(--accent);margin-left:auto}
+[hidden]{display:none!important}.wide{width:100%}#tip{display:block;margin-top:8px}#finish{margin-left:auto}
+@media(max-width:760px){#work{display:flex;flex-direction:column;gap:10px}article,aside{padding:13px;width:100%}header{padding:10px 0}header b{font-size:21px}#stats{margin:10px 0}#sheet{height:40vh}.row{gap:6px}button{font-size:13px;padding:8px}#tools{justify-content:flex-start}#tools button{padding:6px}#intro{margin-top:3vh}#tools input{width:49px}h2{font-size:18px}}
+</style>
+<header><b>Quant<em>Kit</em></b><small>Full book</small><button id="theme">Light / dark</button></header>
+<main>
+<section id="intro"><small>R.S. AGGARWAL</small><h1>Quantitative Aptitude</h1><p>39 chapters · 63 exercise sets · 961 pages</p><p>Choose your matching textbook PDF to start. The reader opens it locally. Your answers stay on this device.</p><label class="pick">Open textbook PDF<input type=file accept="application/pdf,.pdf" id="file"></label><p id="status" role=status></p></section>
+<div id="work" hidden>
+<aside><h3>Study plan</h3><select aria-label="Chapter" id="chapter"></select>
+<div id="stats"></div>
+<div class=row><button id="practice">Practice</button><button id="read">Read</button><button id="examples">Examples</button></div>
+<div id="practiceTools"><label>Exercise set</label><select aria-label="Exercise set" id="set"></select>
+<label>Jump to question</label><select aria-label="Jump to question" id="number"></select></div>
+<div id="exampleTools" hidden><label>Worked example</label><select aria-label="Worked example" id="example"></select></div>
+<details id="quizTools"><summary>Timed quiz</summary>
+<label>Pool</label><select id="pool"><option>This chapter</option><option>All chapters</option></select>
+<label>Questions</label><select id="count"><option>5</option><option selected>10</option><option>20</option></select>
+<label>Minutes</label><select id="mins"><option>5</option><option selected>10</option><option>20</option></select>
+<p><small>Uses available graded questions in book order, starting with unanswered ones.</small></p><button class="primary wide" id="start">Start quiz</button></details>
+<details><summary>About this edition</summary><p>R.S. Aggarwal, Quantitative Aptitude for Competitive Examinations. ISBN 978-93-525-3402-9. The page counter uses PDF pages. Printed pages usually start nine pages later in the file.</p><p>PDF page 223 repeats 231. Average questions 68–83 are absent. Average 164–165 and Bar Graphs set 1 questions 26–27 need manual checking. The first of two questions labelled 24 on PDF page 934 is indexed as 23.</p><p>Use the page arrows to see shared charts, continuations or adjoining explanations. Scores use the printed key. Revealed answers are unscored.</p></details>
+</aside>
+<article><div class=row><small id="caption"></small><span id="timer"></span></div><h2 id="title"></h2>
+<div id="tools" class=row><button id="back" aria-label="Previous PDF page">‹</button><input aria-label="PDF page" type=number id="pg" min=1 max=961><small>/ 961</small><button id="forward" aria-label="Next PDF page">›</button><button id="zoom">Full page</button><button id="focus">Locate</button></div>
+<div id="sheet"><div id="page"><img id="image" alt="Textbook page"><div id="cover" hidden style="position:absolute;inset:0;background:white"></div><div id="mark" hidden></div></div></div>
+<small id="tip"></small>
+<div id="answer"><div id="letters" class=row></div><div role=status id="result"></div>
+<div class=row><button class=primary id="submit">Submit</button><button id="solution">Solution</button><button id="key">Answer key</button><button id="retry">Retry</button></div></div>
+<div class=row style="margin-top:13px"><button id="prev">← Previous</button><button id="next">Next →</button><button id="finish" hidden>Finish quiz</button></div>
+</article></div></main>
+<script>
+const embedded=/*INDEX*/null,images=/*PAGES*/null;
+const $=id=>document.getElementById(id),store='quantkit.book.v1';
+let state={c:0,s:0,n:0,scores:{},theme:false},book,pdf,chapters,mode='practice',position,pageNum,full=false,job=0,selected='',reveal=false,quiz=null,review=false,exampleIndex=0;
+try{Object.assign(state,JSON.parse(localStorage.getItem(store)||'{}'))}catch{}
+function save(){try{localStorage.setItem(store,JSON.stringify(state))}catch{$('caption').textContent='Storage unavailable · Session only'}}
+function theme(){document.body.classList.toggle('dark',state.theme)}
+theme();$('theme').onclick=()=>{state.theme=!state.theme;theme();save()};
+function choices(id,items,value){$(id).replaceChildren(...items.map((x,i)=>new Option(x,i)));$(id).value=value}
+const chapter=()=>chapters[state.c],set=()=>chapter().sets[state.s],row=()=>set().rows[state.n],id=()=>set().start+'-'+row()[0];
+const current=()=>quiz&&!review?quiz.answers[id()]:state.scores[id()];
+function stats(){
+ const all=chapter().sets.flatMap(s=>s.rows.map(r=>state.scores[s.start+'-'+r[0]])),graded=all.filter(x=>x&&x.pick),correct=graded.filter(x=>x.ok).length;
+ $('stats').innerHTML='<b>'+graded.length+' / '+all.length+' answered</b><progress max="'+all.length+'" value="'+graded.length+'"></progress>'+correct+' correct · '+(graded.length?Math.round(100*correct/graded.length)+'% accuracy':'No score yet')
+}
+function init(data){
+ book=data;chapters=data.chapters;
+ $('intro').hidden=true;$('work').hidden=false;
+ choices('chapter',chapters.map((c,i)=>(i+1)+'. '+c.title),state.c);
+ display()
+}
+$('file').onchange=async e=>{
+ const file=e.target.files[0];if(!file)return;
+ try{
+ $('status').textContent='Checking your edition…';
+ const data=await file.arrayBuffer(),index=await (await fetch('./book.json')).json();
+ const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',data)),n=>n.toString(16).padStart(2,'0')).join('');
+ if(hash!==index.hash)throw Error('This file differs from the indexed 961-page edition. Select the original PDF.');
+ const base='https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/';
+ const engine=await import(base+'pdf.min.mjs');
+ engine.GlobalWorkerOptions.workerSrc=base+'pdf.worker.min.mjs';
+ pdf=await engine.getDocument({data,isEvalSupported:false}).promise;init(index)
+ }catch(err){$('status').textContent=err.message}
+};
+async function showPage(n,anchor=null){
+ const task=++job;pageNum=Math.max(1,Math.min(961,Math.floor(n)||1));
+ $('pg').value=pageNum;$('mark').hidden=true;
+ const img=$('image');img.alt='PDF page '+pageNum;
+ try{
+ let url=images?.[pageNum];
+ if(!url){
+  const p=await pdf.getPage(pageNum),vp=p.getViewport({scale:2.25}),canvas=document.createElement('canvas');
+  canvas.width=vp.width;canvas.height=vp.height;
+  await p.render({canvasContext:canvas.getContext('2d'),viewport:vp}).promise;
+  url=canvas.toDataURL();canvas.width=0
+ }
+ if(task!==job)return;img.src=url;await img.decode();if(task!==job)return;
+ const cover=$('cover');cover.hidden=mode!=='practice'||reveal||pageNum!==set().key;cover.style.top=(set().boundary-5)/792*100+'%';
+ const sheet=$('sheet'),page=$('page'),x=anchor?.[1]||0,y=anchor?.[2]||0;
+ page.style.width=full?'100%':Math.max(sheet.clientWidth,Math.min(1320,sheet.clientWidth*2.24))+'px';
+ $('zoom').textContent=full?'Zoom in':'Full page';
+ if(anchor&&y){
+  const m=$('mark');m.hidden=false;
+  m.style.cssText='left:'+((x-3)/612*100)+'%;top:'+((y-1)/792*100)+'%;width:4%;height:1.85%';
+ }
+ sheet.scrollTo({top:Math.max(0,(y-22)/792*page.clientHeight),left:x>=290?page.clientWidth*.491:page.clientWidth*.053})
+ }catch(err){if(job===task)$('tip').textContent='Could not render this page. Try Locate again.'}
+}
+function display(){
+ const c=chapter(),s=set(),r=row(),study=mode==='practice',ex=mode==='examples',running=quiz&&!review;
+ if(!study)full=true;
+ selected=current()?.pick||'';reveal=false;
+ $('chapter').value=state.c;
+ for(const k of ['chapter','practice','examples','read']){$(k).disabled=!!quiz;$(k).classList.toggle('active',k===mode)}
+ $('examples').disabled=!!quiz||!c.examples.length;
+ $('practiceTools').hidden=!study||!!quiz;$('exampleTools').hidden=!ex;$('quizTools').hidden=!!quiz;
+ $('answer').hidden=!study;$('finish').hidden=!quiz;$('finish').textContent=review?'Exit review':'Finish quiz';
+ choices('set',c.sets.map((v,i)=>'Set '+(i+1)+' · '+v.rows.length+' questions'),state.s);
+ choices('number',s.rows.map(a=>'Q'+a[0]+' · PDF '+a[2][0]+(state.scores[s.start+'-'+a[0]]?.pick?' ✓':'')),state.n);
+ choices('example',c.examples.map(([p],i)=>'Example '+(i+1)+' · PDF '+p),exampleIndex);
+ $('title').textContent=c.title;
+ $('caption').textContent=study?(quiz?(review?'Review':'Quiz')+' '+(quiz.index+1)+' / '+quiz.items.length+' · ':'')+'Set '+(state.s+1)+' · Question '+r[0]:ex?'Worked examples':'Chapter reader';
+ position=study?r[2]:ex?[c.examples[exampleIndex][0],45,c.examples[exampleIndex][1]]:[c.start,0,0];
+ $('tip').textContent=study?'Highlighted question number · Scroll for options or use the page arrows for shared data.':ex?'The worked solution follows the question.':'Read the chapter, then select Practice.';
+ $('prev').disabled=!!quiz&&quiz.index===0;$('next').disabled=!!quiz&&quiz.index===quiz.items.length-1;
+ $('timer').textContent=review?quiz.score:'';stats();if(study)answers();
+ showPage(position[0],position);if(!quiz)save()
+}
+function answers(){
+ const r=row(),a=current(),locked=!!a||review,running=quiz&&!review;
+ $('letters').replaceChildren(...Array.from('ABCDE',letter=>{
+  const b=document.createElement('button');b.textContent=letter;b.disabled=locked||!r[1];
+  b.setAttribute('aria-pressed',letter===selected);
+  b.className=locked&&!running&&r[1]===letter?'correct':letter===selected?(locked&&!running?'wrong':'active'):'';
+  b.onclick=()=>{selected=letter;answers()};return b
+ }));
+ $('result').textContent=!r[1]?'No clear key · Check the printed solution.':running?(locked?'Answer saved':'Choose an option'):locked?(a?.pick?(a.ok?'Correct':'Incorrect'):'Unscored')+' · Answer '+r[1]:'';
+ $('submit').disabled=locked||!selected||!r[1];
+ $('solution').hidden=$('key').hidden=!!running;
+ $('retry').hidden=!!quiz||!a||!r[1];
+}
+function record(pick){
+ const a={pick,ok:pick===row()[1]};
+ if(quiz){quiz.answers[id()]=a}else{state.scores[id()]=a;save();stats()}
+ answers()
+}
+$('submit').onclick=()=>{if(selected&&!current())record(selected)};
+$('retry').onclick=()=>{delete state.scores[id()];display()};
+function explain(key){
+ reveal=true;
+ if(!current()&&!quiz)record('');
+ const r=row();position=key?[set().key,0,0]:r[3]||[r[4]||set().solutions,0,0];
+ full=key||!r[3];showPage(position[0],position);
+ $('tip').textContent=(key?'Printed answer key':'Solution for Q'+r[0]+(r[3]?'':' · Approximate page, check adjacent pages'))+' · Select Locate to return to the question.'
+}
+$('solution').onclick=()=>explain(false);$('key').onclick=()=>explain(true);
+$('focus').onclick=()=>{if(mode==='practice'){reveal=false;position=row()[2];full=false;$('tip').textContent='Question '+row()[0]+' · PDF '+position[0]}showPage(position[0],position)};
+$('zoom').onclick=()=>{full=!full;showPage(pageNum,position[0]===pageNum?position:null)};
+$('pg').onchange=e=>showPage(+e.target.value);
+$('back').onclick=()=>showPage(pageNum-1);$('forward').onclick=()=>showPage(pageNum+1);
+$('chapter').onchange=e=>{state.c=+e.target.value;state.s=state.n=exampleIndex=0;if(!chapter().examples.length)mode='practice';display()};
+$('set').onchange=e=>{state.s=+e.target.value;state.n=0;display()};
+$('number').onchange=e=>{state.n=+e.target.value;display()};
+$('example').onchange=e=>{exampleIndex=+e.target.value;display()};
+for(const k of ['examples','read','practice'])$(k).onclick=()=>{mode=k;full=k!=='practice';display()};
+function move(delta){
+ if(quiz)return jumpQuiz(quiz.index+delta);
+ if(mode==='read')return showPage(pageNum+delta);
+ if(mode==='examples')exampleIndex=(exampleIndex+delta+chapter().examples.length)%chapter().examples.length;
+ else state.n=(state.n+delta+set().rows.length)%set().rows.length;
+ display()
+}
+$('prev').onclick=()=>move(-1);$('next').onclick=()=>move(1);
+function jumpQuiz(i){
+ quiz.index=i;[state.c,state.s,state.n]=quiz.items[i];display();tick()
+}
+$('start').onclick=()=>{
+ const list=[];
+ chapters.forEach((c,i)=>{if(i===state.c||$('pool').selectedIndex)c.sets.forEach((s,j)=>s.rows.forEach((r,k)=>{if(r[1])list.push([i,j,k,Number(!!state.scores[s.start+'-'+r[0]])])}))});
+ quiz={items:list.sort((x,y)=>x[3]-y[3]).slice(0,+$('count').value),answers:{},until:Date.now()+60000*Number($('mins').value),origin:[state.c,state.s,state.n]};
+ mode='practice';full=false;jumpQuiz(0)
+};
+function finish(){
+ if(review){[state.c,state.s,state.n]=quiz.origin;quiz=null;review=false;display();return}
+ review=true;Object.assign(state.scores,quiz.answers);
+ quiz.score=Object.values(quiz.answers).filter(a=>a.ok).length+' / '+quiz.items.length+' correct';
+ const snapshot={...state,c:quiz.origin[0],s:quiz.origin[1],n:quiz.origin[2]};try{localStorage.setItem(store,JSON.stringify(snapshot))}catch{}jumpQuiz(0)
+}
+$('finish').onclick=finish;
+function tick(){
+ if(!quiz||review)return;
+ const t=Math.ceil((quiz.until-Date.now())/1000);
+ if(t<=0)return finish();
+ $('timer').textContent=Math.floor(t/60)+':'+String(t%60).padStart(2,'0')
+}
+setInterval(tick,500);
+if(embedded)init(embedded);
+</script></html>
