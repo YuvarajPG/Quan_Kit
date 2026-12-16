@@ -58,11 +58,27 @@ function goal(){
  const done=data.daily[day()]||0,reach=done>=data.goal;
  return `<section class="card goal"><div class="ring ${reach?"done":""}" style="--complete:${Math.min(done/data.goal*100,100)}%"><div>${ic(reach?"check":"bolt",26)}</div></div><div><h3>Daily goal</h3><p><strong>${done}</strong> / ${data.goal} questions</p></div>${btn("edit-goal",ic("pencil",16),"icon-btn edit",'aria-label="Edit daily goal" title="Edit daily goal"')}</section>`;
 }
+let useBook=false,bookLevel=-1;
+try{useBook=localStorage.getItem("quantkit.source")==="book"}catch{}
+if(useBook)settings.d=-1;
+function sourcePicker(){
+ const label=loc("Generated","स्वचालित","தானியங்கி","స్వయంచాలకం");
+ return `<div class="source-picker"><div class="segments-control" role="group" aria-label="Question source">
+ ${[label,"R.S. Aggarwal"].map((name,i)=>btn("source",name,Number(useBook)===i?"on":"",`data-id="${i}" aria-pressed="${Number(useBook)===i}"`)).join("")}</div>
+ ${useBook?'<small>Quantitative Aptitude · Adapted examples · English</small>':""}</div>`;
+}
+function referenceLine(q){
+ return q.page?`<small class="book-ref" lang="en">R.S. Aggarwal · p. ${q.page-9} · PDF ${q.page} · Ex. ${q.example}</small>`:"";
+}
+const setKey=()=>useBook?"book"+data.topic+"-"+(bookLevel+1):practiceKey();
+function newPractice(fresh=false){
+ return QuantState.prepare(useBook?{index:0,qs:bookPool(data.topic,bookLevel),d:bookLevel,t:data.topic}:{index:0,qs:practiceSet(data.topic,data.d,10,fresh)});
+}
 function getSet(){
- const key=practiceKey();
+ const key=setKey();
  if(!data.sets[key]){
    const fresh=Object.keys(data.sets).length===0;
-   data.sets[key]=QuantState.prepare({index:0,qs:practiceSet(data.topic,data.d,10,fresh)});
+   data.sets[key]=newPractice(fresh);
    save();
  }
  return data.sets[key];
@@ -74,15 +90,18 @@ function practice(){
  <div class="room">
  ${hero('<span class="desktop-title">'+t.name+'</span>'+btn("topics",t.name+ic("chevron-down",20),"mobile-topics",'aria-label="All topics, current topic '+t.name+'" aria-haspopup="dialog"'),t.subtitle,`<div class="resources">${btn("formula",ic("book-open",18)+"Formulas","btn resource") }${btn("examples",ic("lightbulb",18)+"Worked examples","btn resource")}</div>`)}
 
+ ${sourcePicker()}
  ${s.finished?summary(s,false):questionCard(s,false)}
  </div></div>`;
 }
 function difficulty(d){
- return `<div class="difficulty"><span class="signal level-${d}"><i></i><i></i><i></i></span>${levels[d]}${ic("chevron-down",16)}
- <select aria-label="Difficulty" id="difficulty">${levels.map((x,i)=>`<option value="${i}" ${d===i?"selected":""}>${x}</option>`).join("")}</select></div>`;
+ const choices=useBook?[...levels,"Mixed"]:levels;
+ if(useBook)d=bookLevel===-1?3:bookLevel;
+ return `<div class="difficulty"><span class="signal level-${d===3?1:d}"><i></i><i></i><i></i></span>${choices[d]}${ic("chevron-down",16)}
+ <select aria-label="Difficulty" id="difficulty">${choices.map((x,i)=>`<option value="${i}" ${d===i?"selected":""}>${x}</option>`).join("")}</select></div>`;
 }
 function steps(q){
- return `<ol class="steps">${q.steps.map(x=>`<li>${x}</li>`).join("")}</ol>`;
+ return `<ol class="steps" ${q.page?'lang="en"':""}>${q.steps.map(x=>`<li>${x}</li>`).join("")}</ol>`;
 }
 function questionCard(s,quiz){
  const {index:i,qs}=s,q=qs[i],finished=q.graded||q.revealed,answered=q.picked!=null,correct=q.value===q.picked,last=i===qs.length-1;
@@ -104,7 +123,8 @@ function questionCard(s,quiz){
  return `<section class="card question ${quiz?"timed":""}">
  <div class="qtop">${progress}${quiz?`<span class="timer" role="timer">${ic("timer",20)}<span id="timer">${timeText(remaining())}</span></span>`:difficulty(q.d)}</div>
  ${quiz?`<div class="quiz-meta">${topics[q.t].name} · ${levels[q.d]}</div>`:""}
- <h2 id="problem" tabindex="-1">${q.text}</h2>
+ ${referenceLine(q)}
+ <h2 ${q.page?'lang="en"':""} id="problem" tabindex="-1">${q.text}</h2>
  <div class="options" role="group" aria-labelledby="problem">${options}</div>
  ${feedback}
  <div class="actions">${actions}</div>
@@ -167,12 +187,15 @@ function quizView(){
   ${questionCard(s,true)}
   <section class="card navigator"><h3>${s.qs.filter(q=>q.picked!=null).length} of ${s.qs.length} answered</h3><div class="numbers">${s.qs.map((q,i)=>btn("jump",i+1,"num "+(s.index===i?"current":q.picked!=null?"picked":""),`data-id="${i}" aria-label="Question ${i+1}, ${q.picked==null?"unanswered":"answered"}"`)).join("")}</div></section></div>`;
  }
+ const counts=useBook?bookCounts(settings.t,settings.d):[5,10,15,20];
+ if(!counts.includes(settings.count))settings.count=counts.at(-1);
  const row=(key,label,opts)=>`<div class="field"><h3>${label}</h3><div class="segments-control">${opts.map(([v,title])=>btn("setting",title,settings[key]===v?"on":"",`data-key="${key}" data-id="${v}" aria-pressed="${settings[key]===v}"`)).join("")}</div></div>`;
  return `<div class="narrow setup">${hero("Timed quiz","Test yourself against the clock.")}
  <section class="card form">
+ ${sourcePicker()}
  <div class="field"><label for="quiz-topic">Topic</label><div class="select-wrap"><select id="quiz-topic">${["All topics",...topics.map(x=>x.name)].map((t,i)=>`<option value="${i-1}" ${i-1===settings.t?"selected":""}>${t}</option>`).join("")}</select>${ic("chevron-down",18)}</div></div>
  ${row("d","Difficulty",[...levels.map((x,i)=>[i,x]),[-1,"Mixed"]])}
- ${row("count","Questions",[5,10,15,20].map(n=>[n,n]))}
+ ${row("count","Questions",counts.map(n=>[n,n]))}
  ${row("time","Time limit",[1,5,10,15,20].map(n=>[n,n+" min"]))}
  <p>Your answers are saved as you go. The quiz submits automatically when the timer runs out. You can review all solutions at the end.</p>
  <div class="actions"><span class="muted">${Math.round(settings.time*60/settings.count)} sec per question</span><div class="spacer"></div>${btn("start",ic("timer",19)+"Start quiz","btn primary")}</div>
@@ -197,7 +220,7 @@ function summary(s,quiz){
  const attempted=s.qs.filter(graded).length,n=s.qs.length;
  const lines=s.qs.map((q,i)=>{
    const result=!graded(q)?"neutral":q.picked===q.value?"ok":"err";
-   return `<details><summary><span class="result ${result}">${ic(result==="neutral"?"minus":result==="ok"?"check":"x",17)}</span><span>${i+1}. ${q.text}</span>${ic("chevron-down",18,"end")}</summary>
+   return `<details><summary><span class="result ${result}">${ic(result==="neutral"?"minus":result==="ok"?"check":"x",17)}</span><span ${q.page?'lang="en"':""}>${referenceLine(q)}${i+1}. ${q.text}</span>${ic("chevron-down",18,"end")}</summary>
     <div class="review-content"><p>${graded(q)?"Your answer · "+format(q,q.picked):q.revealed?"Solution viewed · Unscored":"Unanswered"}</p>
     <div class="answer">Correct answer · ${format(q,q.value)}</div>${steps(q)}</div></details>`;
  }).join("");
@@ -207,7 +230,7 @@ function summary(s,quiz){
   <p>${s.t===-1?"All topics":topics[s.t??data.topic].name} · ${levels[s.d??data.d]||"Mixed"}${quiz?" · "+timeText(s.duration):""}</p>
   <div class="scoreboard">${[[correct+"/"+n,"Correct"],[n-attempted,"Unscored"],[pct(correct,attempted),"Accuracy"]].map(([metric,title])=>`<div><b>${metric}</b><span>${title}</span></div>`).join("")}</div>
   ${attempted<n?'<p class="accuracy-note">'+(attempted?"Accuracy is based on "+attempted+" submitted answer"+(attempted===1?"":"s")+".":"Submit an answer to see your accuracy.")+"</p>":""}
-  <div class="summary-actions">${btn(quiz?"new-quiz":"restart",quiz?"New quiz":"New practice set","btn primary") }${btn("view","View progress","btn secondary",'data-id="progress"')}</div>
+  <div class="summary-actions">${btn(quiz?"new-quiz":"restart",quiz?"New quiz":s.qs[0].page?"Repeat examples":"New practice set","btn primary") }${btn("view","View progress","btn secondary",'data-id="progress"')}</div>
  </section><section class="card review"><h2>Review answers</h2><p>Open any question to see the solution.</p>${lines}</section></div>`;
 }
 function progressView(){
@@ -289,10 +312,18 @@ function confirmFinish(){
 }
 function startQuiz(){
  const {t,d,count,time}=settings;
- data.active=QuantState.prepare({qs:practiceSet(t,d,count),index:0,t,d,limit:time*60,deadline:Date.now()+time*60000});mark(data.active);
+ data.active=QuantState.prepare({qs:useBook?shuffled(bookPool(t,d)).slice(0,count):practiceSet(t,d,count),index:0,t,d,limit:time*60,deadline:Date.now()+time*60000});mark(data.active);
  persist(true);
 }
-const handlers={language:languagePanel,chooseLang:chooseLanguage,locate:locateLanguage,google:googleLogin,
+const handlers={
+ source:b=>{
+  const next=b.dataset.id==="1";
+  if(next===useBook)return;
+  useBook=next;
+  try{localStorage.setItem("quantkit.source",useBook?"book":"generated")}catch{}
+  settings.d=useBook?-1:data.d;render();
+ },
+ language:languagePanel,chooseLang:chooseLanguage,locate:locateLanguage,google:googleLogin,
  "account":accountPanel,"refresh":()=>sync(true),"install":showInstall,"install-native":installNative,"logout":logout,
  "theme":()=>{
   const theme=getTheme()==="light"?"dark":"light";
@@ -306,7 +337,7 @@ const handlers={language:languagePanel,chooseLang:chooseLanguage,locate:locateLa
  "option":b=>selectChoice(+b.dataset.id),
  "formula":formula,"examples":examples,"close":()=>modal.close(),"edit-goal":chooseGoal,
  "submit":submit,"reveal":reveal,"advance":()=>advance(),"skip":()=>advance(true),
- "restart":()=>{data.sets[practiceKey()]=QuantState.prepare({qs:practiceSet(data.topic,data.d),index:0});data.navAt=Date.now();persist(true)},
+ "restart":()=>{data.sets[setKey()]=newPractice();data.navAt=Date.now();persist(true)},
  "setting":b=>{settings[b.dataset.key]=+b.dataset.id;render()},
  "start":startQuiz,"finish":confirmFinish,"confirm":()=>finishQuiz(),
  "clear":()=>{const s=data.active;s.qs[s.index].picked=null;mark(s,s.qs[s.index]);persist()},
@@ -321,8 +352,8 @@ document.addEventListener("click",e=>{
  handlers[b.dataset.action](b);
 });
 document.addEventListener("change",e=>{
- if(e.target.id==="difficulty"){data.d=+e.target.value;data.navAt=Date.now();persist()}
- if(e.target.id==="quiz-topic")settings.t=+e.target.value;
+ if(e.target.id==="difficulty"){if(useBook){bookLevel=e.target.value==="3"?-1:+e.target.value;render();return}data.d=+e.target.value;data.navAt=Date.now();persist()}
+ if(e.target.id==="quiz-topic"){settings.t=+e.target.value;if(useBook)render()}
 });
 document.addEventListener("keydown",e=>{
  if(e.altKey||e.ctrlKey||e.metaKey||modal.open||e.target.matches("input,select")||!$(".option"))return;
