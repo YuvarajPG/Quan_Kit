@@ -19,7 +19,7 @@ function valid(doc){
  return obj(doc)&&doc.v===2&&i(doc.topic,6)&&i(doc.d,2)&&i(doc.goal,500)&&doc.goal>0&&
    counters(doc.stats)&&days(doc.daily)&&obj(doc.seed)&&Object.values(doc.seed).every(v=>days(v.daily)&&counters(v.stats))&&
    obj(doc.events)&&Object.values(doc.events).every(v=>Array.isArray(v)&&v.length===3&&/^\d{4}-\d\d-\d\d$/.test(v[0])&&i(v[1],6)&&i(v[2],1))&&
-   obj(doc.sets)&&Object.entries(doc.sets).every(([k,v])=>/^(?:hi|ta|te)?[0-6]-[0-2]$/.test(k)&&session(v))&&
+   obj(doc.sets)&&Object.entries(doc.sets).every(([k,v])=>/^(?:(?:hi|ta|te)?[0-6]-[0-2]|book[0-6]-[0-3])$/.test(k)&&session(v))&&
    (!doc.active||session(doc.active))&&(!doc.last||session(doc.last))&&Array.isArray(doc.quizzes)&&doc.quizzes.length<=100;
 }
 export async function progress(request,db,key){
