@@ -2,7 +2,7 @@
 const $=sel=>document.querySelector(sel);
 const app=$("#app"), modal=$("#dialog");
 const empty=()=>({topic:0,d:0,goal:10,sets:{},daily:{},stats:topics.map(()=>[0,0]),quizzes:[],active:null,last:null});
-let data=initial(),view=data.active?"quiz":"practice",settings={t:-1,d:0,count:10,time:10};
+let data=initial(),view=data.active?"quiz":"practice",settings={t:-1,d:-1,count:10,time:10};
 let report=null, toastTimer;
 function notify(message,ms=2600){
  const toast=$("#toast");
@@ -58,27 +58,24 @@ function goal(){
  const done=data.daily[day()]||0,reach=done>=data.goal;
  return `<section class="card goal"><div class="ring ${reach?"done":""}" style="--complete:${Math.min(done/data.goal*100,100)}%"><div>${ic(reach?"check":"bolt",26)}</div></div><div><h3>Daily goal</h3><p><strong>${done}</strong> / ${data.goal} questions</p></div>${btn("edit-goal",ic("pencil",16),"icon-btn edit",'aria-label="Edit daily goal" title="Edit daily goal"')}</section>`;
 }
-let useBook=false,bookLevel=-1;
-try{useBook=localStorage.getItem("quantkit.source")==="book"}catch{}
-if(useBook)settings.d=-1;
-function sourcePicker(){
- const label=loc("Generated","स्वचालित","தானியங்கி","స్వయంచాలకం");
- return `<div class="source-picker"><div class="segments-control" role="group" aria-label="Question source">
- ${[label,"R.S. Aggarwal"].map((name,i)=>btn("source",name,Number(useBook)===i?"on":"",`data-id="${i}" aria-pressed="${Number(useBook)===i}"`)).join("")}</div>
- ${useBook?'<small>Quantitative Aptitude · Adapted examples · English</small>':""}</div>`;
+let bookLevel=-1;
+function bookCredit(){
+ return '<div class="source-picker"><small lang="en">R.S. Aggarwal · Quantitative Aptitude · Adapted in English</small></div>';
+}
+function fromBook(s){
+ return s?.qs?.length && s.qs.every(q=>q.page && q.example);
 }
 function referenceLine(q){
  return q.page?`<small class="book-ref" lang="en">R.S. Aggarwal · p. ${q.page-9} · PDF ${q.page} · Ex. ${q.example}</small>`:"";
 }
-const setKey=()=>useBook?"book"+data.topic+"-"+(bookLevel+1):practiceKey();
-function newPractice(fresh=false){
- return QuantState.prepare(useBook?{index:0,qs:bookPool(data.topic,bookLevel),d:bookLevel,t:data.topic}:{index:0,qs:practiceSet(data.topic,data.d,10,fresh)});
+const setKey=()=>"book"+data.topic+"-"+(bookLevel+1);
+function newPractice(){
+ return QuantState.prepare({index:0,qs:bookPool(data.topic,bookLevel),d:bookLevel,t:data.topic});
 }
 function getSet(){
  const key=setKey();
- if(!data.sets[key]){
-   const fresh=Object.keys(data.sets).length===0;
-   data.sets[key]=newPractice(fresh);
+ if(!fromBook(data.sets[key])){
+   data.sets[key]=newPractice();
    save();
  }
  return data.sets[key];
@@ -90,13 +87,13 @@ function practice(){
  <div class="room">
  ${hero('<span class="desktop-title">'+t.name+'</span>'+btn("topics",t.name+ic("chevron-down",20),"mobile-topics",'aria-label="All topics, current topic '+t.name+'" aria-haspopup="dialog"'),t.subtitle,`<div class="resources">${btn("formula",ic("book-open",18)+"Formulas","btn resource") }${btn("examples",ic("lightbulb",18)+"Worked examples","btn resource")}</div>`)}
 
- ${sourcePicker()}
+ ${bookCredit()}
  ${s.finished?summary(s,false):questionCard(s,false)}
  </div></div>`;
 }
 function difficulty(d){
- const choices=useBook?[...levels,"Mixed"]:levels;
- if(useBook)d=bookLevel===-1?3:bookLevel;
+ const choices=[...levels,"Mixed"];
+ d=bookLevel===-1?3:bookLevel;
  return `<div class="difficulty"><span class="signal level-${d===3?1:d}"><i></i><i></i><i></i></span>${choices[d]}${ic("chevron-down",16)}
  <select aria-label="Difficulty" id="difficulty">${choices.map((x,i)=>`<option value="${i}" ${d===i?"selected":""}>${x}</option>`).join("")}</select></div>`;
 }
@@ -147,33 +144,10 @@ function formula(){
  const t=topics[data.topic];
  openModal(t.name+" formulas",`<p>${t.meaning}</p>${t.formulas.map(([title,eq,tip])=>`<div class="rule"><h3>${title}</h3><div class="equation">${eq}</div><p>${tip}</p></div>`).join("")}<div class="modal-bottom">${btn("examples",ic("lightbulb",18)+"Worked examples","btn secondary")}</div>`);
 }
-const samples=[
- [
-  ["What is the HCF of 12 and 18?","List the factors of 12 → 1, 2, 3, 4, 6, 12.","List the factors of 18 → 1, 2, 3, 6, 9, 18.","The shared factors are 1, 2, 3 and 6. The greatest is 6."],
-  ["Pack 30 apples and 45 oranges into the maximum number of identical baskets. Use all the fruit. How many baskets can you make?","The number of baskets must divide both 30 and 45 exactly. Look for their HCF.","30 = 2 × 3 × 5 and 45 = 3 × 3 × 5. Both contain 3 × 5 = 15.","You can make 15 baskets, each with 2 apples and 3 oranges."]
- ],[
-  ["What is the LCM of 4 and 6?","Multiples of 4 → 4, 8, 12, 16, 20, 24…","Multiples of 6 → 6, 12, 18, 24…","The first positive multiple on both lists is 12."],
-  ["Buses leave every 12 and 18 minutes. Both leave at 9 am. When do they leave together again?","Find the LCM of the two intervals. 12 = 2 × 2 × 3 and 18 = 2 × 3 × 3.","Keep the most copies of each prime. 2 × 2 × 3 × 3 = 36 minutes.","Add 36 minutes to 9 am. The next departure together is 9:36 am."]
- ],[
-  ["What is 15% of 200?","15% means 15 out of 100.","Multiply 200 by 15/100. That gives 3,000 ÷ 100 = 30."],
-  ["A shirt costs ₹640 after a 20% discount. Find the original price.","The discounted price is 100% − 20% = 80% of the original.","80% is ₹640, so 1% is ₹640 ÷ 80 = ₹8.","Multiply by 100 to find the original price of ₹800."]
- ],[
-  ["Simplify 12 ∶ 18.","The largest factor shared by 12 and 18 is 6.","Divide each number by 6. The simplified ratio is 2 ∶ 3."],
-  ["Two friends share ₹650 in the ratio 5 ∶ 8. Find both shares.","Total parts = 5 + 8 = 13.","One part = ₹650 ÷ 13 = ₹50.","The shares are 5 × ₹50 = ₹250 and 8 × ₹50 = ₹400."]
- ],[
-  ["Find the average of 6, 10 and 14.","Add the numbers. 6 + 10 + 14 = 30.","There are three numbers. The average is 30 ÷ 3 = 10."],
-  ["Four scores average 18. Three scores are 12, 16 and 20. Find the fourth.","The total is 4 × 18 = 72.","The known scores add up to 12 + 16 + 20 = 48.","Subtract to find the missing score. 72 − 48 = 24."]
- ],[
-  ["A worker paints a room in 8 hours. How much is painted in 3 hours?","Each hour, the worker paints 1/8 of the room.","In 3 hours, the worker paints 3 × 1/8 = 3/8 of the room."],
-  ["A takes 6 days to do a job. B takes 12 days. How many days do they need together?","Imagine the job has 12 equal parts. A does 12 ÷ 6 = 2 parts each day.","B does 12 ÷ 12 = 1 part per day. Together they do 3 parts per day.","They finish in 12 ÷ 3 = 4 days."]
- ],[
-  ["How far does a bus travel at 60 km/h in 90 minutes?","Convert 90 minutes to hours. 90 ÷ 60 = 1.5 hours.","Distance = speed × time = 60 × 1.5 = 90 km."],
-  ["A 150 m train passes a pole in 10 seconds. Find its speed in km/h.","The train covers its full length as it passes the pole.","Speed = 150 ÷ 10 = 15 m/s.","Multiply by 18/5 to convert to km/h. 15 × 18 ÷ 5 = 54 km/h."]
- ]
-];
 function examples(){
- if(language!=="en")return reference(true);
- openModal(topics[data.topic].name+" examples",samples[data.topic].map(([text,...lines],i)=>`<div class="example"><div class="eyebrow">Example ${i+1}</div><h3>${text}</h3>${steps({steps:lines})}</div>`).join("")+`<div class="modal-bottom">${btn("formula",ic("book-open",18)+"Formulas","btn secondary")}</div>`);
+ const title=tr(topics[data.topic].name)+" · "+tr("Worked examples");
+ const cards=bookPool(data.topic).map(q=>`<div class="example" lang="en">${referenceLine(q)}<h3>${q.text}</h3>${steps(q)}<strong>Answer · ${format(q,q.value)}</strong></div>`).join("");
+ openModal(title,cards+`<div class="modal-bottom">${btn("formula",ic("book-open",18)+"Formulas","btn secondary")}</div>`);
 }
 
 function remaining(){
@@ -187,12 +161,12 @@ function quizView(){
   ${questionCard(s,true)}
   <section class="card navigator"><h3>${s.qs.filter(q=>q.picked!=null).length} of ${s.qs.length} answered</h3><div class="numbers">${s.qs.map((q,i)=>btn("jump",i+1,"num "+(s.index===i?"current":q.picked!=null?"picked":""),`data-id="${i}" aria-label="Question ${i+1}, ${q.picked==null?"unanswered":"answered"}"`)).join("")}</div></section></div>`;
  }
- const counts=useBook?bookCounts(settings.t,settings.d):[5,10,15,20];
+ const counts=bookCounts(settings.t,settings.d);
  if(!counts.includes(settings.count))settings.count=counts.at(-1);
  const row=(key,label,opts)=>`<div class="field"><h3>${label}</h3><div class="segments-control">${opts.map(([v,title])=>btn("setting",title,settings[key]===v?"on":"",`data-key="${key}" data-id="${v}" aria-pressed="${settings[key]===v}"`)).join("")}</div></div>`;
  return `<div class="narrow setup">${hero("Timed quiz","Test yourself against the clock.")}
  <section class="card form">
- ${sourcePicker()}
+ ${bookCredit()}
  <div class="field"><label for="quiz-topic">Topic</label><div class="select-wrap"><select id="quiz-topic">${["All topics",...topics.map(x=>x.name)].map((t,i)=>`<option value="${i-1}" ${i-1===settings.t?"selected":""}>${t}</option>`).join("")}</select>${ic("chevron-down",18)}</div></div>
  ${row("d","Difficulty",[...levels.map((x,i)=>[i,x]),[-1,"Mixed"]])}
  ${row("count","Questions",counts.map(n=>[n,n]))}
@@ -230,7 +204,7 @@ function summary(s,quiz){
   <p>${s.t===-1?"All topics":topics[s.t??data.topic].name} · ${levels[s.d??data.d]||"Mixed"}${quiz?" · "+timeText(s.duration):""}</p>
   <div class="scoreboard">${[[correct+"/"+n,"Correct"],[n-attempted,"Unscored"],[pct(correct,attempted),"Accuracy"]].map(([metric,title])=>`<div><b>${metric}</b><span>${title}</span></div>`).join("")}</div>
   ${attempted<n?'<p class="accuracy-note">'+(attempted?"Accuracy is based on "+attempted+" submitted answer"+(attempted===1?"":"s")+".":"Submit an answer to see your accuracy.")+"</p>":""}
-  <div class="summary-actions">${btn(quiz?"new-quiz":"restart",quiz?"New quiz":s.qs[0].page?"Repeat examples":"New practice set","btn primary") }${btn("view","View progress","btn secondary",'data-id="progress"')}</div>
+  <div class="summary-actions">${btn(quiz?"new-quiz":"restart",quiz?"New quiz":"Repeat examples","btn primary") }${btn("view","View progress","btn secondary",'data-id="progress"')}</div>
  </section><section class="card review"><h2>Review answers</h2><p>Open any question to see the solution.</p>${lines}</section></div>`;
 }
 function progressView(){
@@ -244,10 +218,15 @@ function progressView(){
  return btn("topic",topicIcon(i)+`<span class="subject">${t.name}<small>${n?c+" of "+n+" correct":"No answers yet"}</small></span><span class="bar"><i style="width:${n?c/n*100:0}%"></i></span><b>${pct(c,n)}</b>${ic("chevron-right",17)}`,"statrow",`data-id="${i}"`);
  }).join("")}</section>
  <div><section class="card activity"><h2>Last 7 days</h2><p>Questions answered each day</p><div class="chart">${days.map(({name,n})=>`<div><b>${n}</b><div class="track"><div style="height:${n/max*100}%"></div></div><span>${name}</span></div>`).join("")}</div></section>
- <section class="card history"><h2>Timed quizzes</h2>${data.quizzes.length?`<div class="history-list">${data.quizzes.map(x=>`<div class="row"><div><b>${x.topic===-1?"All topics":topics[x.topic].name} · ${levels[x.level]||"Mixed"}</b><small>${new Date(x.date).toLocaleDateString(language,{month:"short",day:"numeric",year:"numeric"})} · ${timeText(x.duration)}</small></div><strong>${x.correct}/${x.n}</strong></div>`).join("")}</div>${btn("last","Review latest quiz","link")}`:`<p>Take your first quiz to see your scores here.</p>${btn("view","Set up a quiz","btn secondary",'data-id="quiz"')}`}</section></div>
+ <section class="card history"><h2>Timed quizzes</h2>${data.quizzes.length?`<div class="history-list">${data.quizzes.map(x=>`<div class="row"><div><b>${x.topic===-1?"All topics":topics[x.topic].name} · ${levels[x.level]||"Mixed"}</b><small>${new Date(x.date).toLocaleDateString(language,{month:"short",day:"numeric",year:"numeric"})} · ${timeText(x.duration)}</small></div><strong>${x.correct}/${x.n}</strong></div>`).join("")}</div>${fromBook(data.last)?btn("last","Review latest quiz","link"):""}`:`<p>Take your first quiz to see your scores here.</p>${btn("view","Set up a quiz","btn secondary",'data-id="quiz"')}`}</section></div>
  </div></div>`;
 }
 function render(top=false){
+ if(data.active&&!fromBook(data.active)){
+  data.previousGeneratedQuiz=data.active;
+  data.active=null;data.activeAt=Date.now();report=null;save();
+ }
+ if(report&&!fromBook(report))report=null;
  renderHead();
  app.innerHTML=view==="practice"?practice():view==="progress"?progressView():quizView();
  translate($("#head"));translate(app);
@@ -312,17 +291,10 @@ function confirmFinish(){
 }
 function startQuiz(){
  const {t,d,count,time}=settings;
- data.active=QuantState.prepare({qs:useBook?shuffled(bookPool(t,d)).slice(0,count):practiceSet(t,d,count),index:0,t,d,limit:time*60,deadline:Date.now()+time*60000});mark(data.active);
+ data.active=QuantState.prepare({qs:shuffled(bookPool(t,d)).slice(0,count),index:0,t,d,limit:time*60,deadline:Date.now()+time*60000});mark(data.active);
  persist(true);
 }
 const handlers={
- source:b=>{
-  const next=b.dataset.id==="1";
-  if(next===useBook)return;
-  useBook=next;
-  try{localStorage.setItem("quantkit.source",useBook?"book":"generated")}catch{}
-  settings.d=useBook?-1:data.d;render();
- },
  language:languagePanel,chooseLang:chooseLanguage,locate:locateLanguage,google:googleLogin,
  "account":accountPanel,"refresh":()=>sync(true),"install":showInstall,"install-native":installNative,"logout":logout,
  "theme":()=>{
@@ -352,8 +324,8 @@ document.addEventListener("click",e=>{
  handlers[b.dataset.action](b);
 });
 document.addEventListener("change",e=>{
- if(e.target.id==="difficulty"){if(useBook){bookLevel=e.target.value==="3"?-1:+e.target.value;render();return}data.d=+e.target.value;data.navAt=Date.now();persist()}
- if(e.target.id==="quiz-topic"){settings.t=+e.target.value;if(useBook)render()}
+ if(e.target.id==="difficulty"){bookLevel=e.target.value==="3"?-1:+e.target.value;render()}
+ if(e.target.id==="quiz-topic"){settings.t=+e.target.value;render()}
 });
 document.addEventListener("keydown",e=>{
  if(e.altKey||e.ctrlKey||e.metaKey||modal.open||e.target.matches("input,select")||!$(".option"))return;
