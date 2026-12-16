@@ -15,7 +15,7 @@ function translate(root){
  const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
  while(w.nextNode()){
   const node=w.currentNode,a=node.data.trim();
-  if(!a||node.parentElement.closest("svg,.lang-choice,#profile-email"))continue;
+  if(!a||node.parentElement.closest("svg,.lang-choice,#profile-email,[lang=en]:not(html)"))continue;
   let b=tr(a);
   if(/^\d+ questions? (is|are) still/.test(a))b=a.split(" ")[0]+" · "+tr("Unanswered")+". "+tr("Accuracy counts submitted answers only.");
   if(a.startsWith("Accuracy is based on "))b=tr("Accuracy counts submitted answers only.");
