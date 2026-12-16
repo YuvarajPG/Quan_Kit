@@ -236,7 +236,7 @@ function practiceSet(t,d,count=10,first=false){
 }
 function reference(example){
  const t=data.topic,lesson=lessons[t];
- const cards=[localQuestion(t,0,4),localQuestion(t,1,7)];
+ const cards=bookPool(t);
  openModal(tr(topics[t].name)+" · "+tr(example?"Worked examples":"Formulas"),example?cards.map((q,i)=>'<div class="example"><div class="eyebrow">'+tr("Example")+" "+(i+1)+'</div><h3>'+q.text+'</h3>'+steps(q)+'</div>').join(""):'<div class="rule"><h3>'+tr(topics[t].subtitle)+'</h3><div class="equation">'+lesson[1]+'</div><p>'+loc(...lesson.slice(1))+'</p></div>'+btn("examples",tr("Worked examples"),"btn secondary"));
 }
 function practiceKey(){return (language==="en"?"":language)+data.topic+"-"+data.d}
