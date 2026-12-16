@@ -359,3 +359,67 @@ function makeSet(t,d,count=10,first=false){
 }
 if(typeof module!=="undefined")module.exports={topics,generate,makeSet,format,gcd,lcm};
 
+// Adapted from R.S. Aggarwal, Quantitative Aptitude for Competitive Examinations.
+// Each entry gives PDF page, example, prompt, answer, unit and original explanation.
+const bookBank=[
+[
+[60,"2a","Which largest integer divides 42, 63 and 140 exactly?",7,"","42 and 63 share a greatest factor of 21.","140 = 6 × 21 + 14. The HCF of 21 and 14 is 7."],
+[60,"2b","Calculate the HCF of 108, 288 and 360.",36,"","288 = 2 × 108 + 72. Then 108 = 72 + 36.","36 divides both 72 and 360. It is the greatest common factor."],
+[61,"3","Find the HCF of 513, 1134 and 1215.",27,"","1134 − 2 × 513 = 108. Divide 513 by 108 to get remainder 81.","108 − 81 = 27. Both 81 and 1215 are multiples of 27."],
+[62,"15","A measuring rod must fit exactly into lengths of 4 m 95 cm, 9 m and 16 m 65 cm. How long can the rod be at most?",45,"cm","Convert to centimetres to get 495, 900 and 1665.","900 − 495 = 405, then 495 − 405 = 90. The HCF of 405 and 90 is 45.","1665 = 37 × 45, so the same rod fits all three."],
+[62,"16","A divisor leaves remainder 6 for 1657 and remainder 5 for 2037. Find the largest possible divisor.",127,"","Subtract the remainders to get 1651 and 2032.","2032 − 1651 = 381. Then 1651 − 4 × 381 = 127.","381 = 3 × 127. The HCF is 127, which exceeds both remainders."],
+[62,"17","What is the largest divisor that leaves identical remainders for 62, 132 and 237?",35,"","Equal remainders cancel when the numbers are subtracted.","The differences are 70 and 105. Their HCF is 35.","All three leave remainder 27 when divided by 35."]
+],[
+[61,"6a","What is the least positive multiple shared by 87 and 145?",435,"","87 = 3 × 29 and 145 = 5 × 29.","Use each prime once here. 3 × 5 × 29 = 435."],
+[61,"7","Find the LCM of 16, 24, 36 and 54.",432,"","16 = 2⁴, 24 = 2³ × 3, 36 = 2² × 3² and 54 = 2 × 3³.","Keep the highest power of each prime. 2⁴ × 3³ = 432."],
+[62,"11","Two positive integers have ratio 3 ∶ 4 and LCM 84. Find the larger integer.",28,"","Write the integers as 3k and 4k. Their LCM is 12k.","12k = 84 gives k = 7. The larger number is 4 × 7 = 28."],
+[63,"20","Find the smallest integer above 12 that leaves remainder 1 when divided by each of 6, 7, 8, 9 and 12.",505,"","Subtracting 1 must give a multiple of every divisor.","The LCM is 2³ × 3² × 7 = 504. Add 1 to get 505."],
+[63,"22","What is the largest five-digit number divisible by 15, 21 and 36?",99540,"","Their LCM is 2² × 3² × 5 × 7 = 1260.","99,999 ÷ 1260 gives 79 whole multiples. 79 × 1260 = 99,540."],
+[64,"26","Which smallest positive number leaves remainders 14, 19, 29 and 34 on division by 20, 25, 35 and 40 respectively?",1394,"","Each remainder is 6 less than its divisor. Adding 6 gives a common multiple.","The LCM is 2³ × 5² × 7 = 1400. Subtract 6 to obtain 1394."]
+],[
+[318,"5(i)","Express 2 as a percentage of 50.",4,"%","Divide the part by the whole. 2 ÷ 50 = 0.04.","Multiply by 100 to get 4%."],
+[319,"6(ii)","9% of an unknown quantity equals 63. Find the quantity.",700,"","1% equals 63 ÷ 9 = 7.","100% equals 7 × 100 = 700."],
+[319,"10","A television costs ₹13,407 including 9% sales tax. What was its price before tax?",12300,"₹","The final price represents 109% of the initial price.","Divide ₹13,407 by 109 to get ₹123 per percent. Multiply by 100."],
+[319,"11","The gap between 31% and 13% of a number is 576. Find 17% of it.",544,"","The difference represents 18% of the number.","1% is 576 ÷ 18 = 32. Hence 17% is 17 × 32 = 544."],
+[320,"14","Two positive numbers differ by 1660. If 7.5% of the larger equals 12.5% of the smaller, find the larger number.",4150,"","The larger-to-smaller ratio is 12.5 ∶ 7.5 = 5 ∶ 3.","Two parts equal 1660, so one part is 830. Five parts equal 4150."],
+[319,"8","An investment of ₹72,318 accounts for 17% of annual earnings. What are the average monthly earnings?",35450,"₹","Divide by 17 to find 1% of annual income, ₹4,254.","Annual income is ₹425,400. Divide by 12 to get ₹35,450."]
+],[
+[436,"3","Solve the proportion 7 ∶ x = 17.5 ∶ 22.5.",9,"","Cross-multiply to get 17.5x = 7 × 22.5.","Divide by 17.5 to find x = 9."],
+[438,"14(i)","Find the fourth proportional to 4, 9 and 12.",27,"","The required proportion is 4 ∶ 9 = 12 ∶ x.","4x = 9 × 12 = 108, so x = 27."],
+[439,"17","A class has 16 girls for every 9 boys. What percentage of the class are girls?",64,"%","There are 16 + 9 = 25 equal parts.","Girls account for 16 ÷ 25 × 100 = 64%."],
+[437,"9","If m ∶ n = 3 ∶ 2, what is the value of (4m + 5n) ÷ (4m − 5n)?",11,"","Use m = 3 and n = 2 because the common scale cancels.","The numerator is 12 + 10 = 22. The denominator is 12 − 10 = 2. Divide to get 11."],
+[436,"2","A buyer pays ₹500 for 12 items. Tables cost ₹50 each and chairs ₹40 each. How many chairs per table were bought?",5,"","If all 12 were chairs, they would cost ₹480.","Each table adds ₹10. The extra ₹20 accounts for two tables.","There are 10 chairs and 2 tables, giving 5 chairs per table."],
+[436,"7","A ∶ B = 3 ∶ 4, B ∶ C = 5 ∶ 7 and C ∶ D = 8 ∶ 9. In the simplest whole-number ratio A ∶ B ∶ C ∶ D, what is D?",63,"","Match B at 20 to get 15 ∶ 20 ∶ 28.","Match C at 56, giving 30 ∶ 40 ∶ 56 ∶ 63.","No factor above 1 divides all four terms. D is 63."]
+],[
+[215,"1","Calculate the mean of 354, 281, 623, 518, 447, 702 and 876.",543,"","The seven values add to 3801.","Divide by their count. 3801 ÷ 7 = 543."],
+[215,"3","Six values average 60. Five are 30, 72, 53, 68 and 87. Find the missing value.",50,"","The total must be 6 × 60 = 360.","The given values total 310. Subtract to find 360 − 310 = 50."],
+[216,"8","A purchase of 13 chairs and 5 tables costs ₹8,280. Each table costs ₹1,227 on average. Find the mean cost per chair.",165,"₹","The tables cost 5 × 1227 = ₹6,135.","The chairs cost ₹2,145 together. Divide by 13 to get ₹165."],
+[216,"9","Five consecutive integers have mean 48. Multiply the smallest by the largest.",2300,"","The middle integer equals the mean, 48.","The endpoints are 46 and 50. Their product is 2300."],
+[216,"11","Five diners spend ₹32 each. A sixth spends ₹80 more than the average for all six. How much do they spend altogether?",288,"₹","Let the average be x. The total is both 6x and 5 × 32 + x + 80.","Thus 5x = 240 and x = 48. The total is 6 × 48 = ₹288."],
+[217,"15","The mean score on 13 papers is 40. The first seven average 42 and the last seven average 35. Find the seventh score.",19,"","The two groups total 7 × 42 + 7 × 35 = 539.","The seventh paper was counted twice. Subtract the actual total, 13 × 40 = 520.","The repeated score is 539 − 520 = 19."]
+],[
+[535,"2","Two people finish a job together in 15 days. B alone needs 20 days. How long does A need alone?",60,"days","Use a job of 60 units. Together they finish 4 units per day.","B completes 3 units daily. A completes 1 unit daily and needs 60 days."],
+[537,"9","A works twice as fast as B. Together they finish in 18 days. How many days would A need alone?",27,"days","Let A complete 2 units daily and B complete 1.","Total work is 18 × 3 = 54 units. A needs 54 ÷ 2 = 27 days."],
+[536,"7","Rahul takes twice as long as Manick and three times as long as Sachin. All three finish in 4 days. How many days would Rahul need alone?",24,"days","Their daily output ratio is 1 ∶ 2 ∶ 3.","Together they finish 6 units daily, so the job is 24 units. Rahul does 1 unit daily."],
+[537,"11","A would take 80 days alone. A works for 10 days, then B finishes the rest in 42 days. How long would both take together from the start?",30,"days","A completes 1/8, leaving 7/8. B’s daily rate is (7/8) ÷ 42 = 1/48.","Together they finish 1/80 + 1/48 = 8/240 = 1/30 daily."],
+[537,"12","A needs 10 days alone and B needs 20. Both start together. A stops two days before B completes the job. How many days pass in total?",8,"days","In the last two days B completes 2/20 = 1/10.","Together they complete 9/10 at a rate of 3/20 per day, taking 6 days.","Add the final 2 days to get 8 days."],
+[538,"14","A takes 45 days alone and B takes 40. They start together. After A leaves, B works 23 more days to finish. For how many days did both work?",9,"days","B does 23/40 alone, leaving 17/40 for their joint work.","Their combined rate is 1/45 + 1/40 = 17/360.","Divide 17/40 by 17/360 to get 9 days."]
+],[
+[571,"1","A train maintains 82.6 km/h for 15 minutes. How many metres does it cover?",20650,"m","15 minutes is one quarter of an hour.","82.6 ÷ 4 = 20.65 km. Multiply by 1000 for 20,650 m."],
+[571,"3","A cyclist travels 750 m in 2 minutes 30 seconds. Find the speed in km/h.",18,"km/h","Convert the time to 150 seconds. Speed is 750 ÷ 150 = 5 m/s.","Multiply by 18/5 to get 18 km/h."],
+[572,"8","A journey takes 84 minutes. Two-thirds of the distance is covered at 4 km/h and the rest at 5 km/h. Find the total distance.",6,"km","For every 3 km, the time is 2/4 + 1/5 = 0.7 hours or 42 minutes.","84 minutes allows twice this distance, or 6 km."],
+[573,"9","A traveller covers one-third of a route at 20 km/h, one-quarter at 30 km/h and the rest at 50 km/h. What is the overall average speed?",30,"km/h","Choose a 60 km route. Its sections are 20, 15 and 25 km.","Travel times are 1, 0.5 and 0.5 hours. Divide 60 km by 2 hours."],
+[573,"12","Over 600 km, a faster train saves 3 hours by travelling 10 km/h faster than a slower train. Find the faster speed.",50,"km/h","If the faster speed is v, the time saved is 600/(v − 10) − 600/v = 3.","Multiplying through gives v(v − 10) = 2000, so (v − 50)(v + 40) = 0.","Only 50 is positive. The travel times are 12 and 15 hours."],
+[574,"14","Walking at 3 km/h makes a person 40 minutes late. Walking at 4 km/h makes them 30 minutes early. How far is the destination?",14,"km","The two journeys differ by 70 minutes.","Each kilometre takes 20 minutes at 3 km/h and 15 minutes at 4 km/h.","The difference is 5 minutes per kilometre, so the route is 70 ÷ 5 = 14 km."]
+]];
+function bookPool(topic=-1,level=-1){
+ return bookBank.flatMap((entries,t)=>topic!==-1&&t!==topic?[]:entries.flatMap(([page,example,text,value,unit,...steps],i)=>{
+  const d=Math.floor(i/2);
+  return level!==-1&&level!==d?[]:[{...question(t,d,text,value,steps,unit),page,example}];
+ }));
+}
+function bookCounts(t,d){
+ const limit=Math.min(20,bookPool(t,d).length);
+ return [...new Set([5,10,15,20,limit].filter(n=>n<=limit))];
+}
+if(typeof module!=="undefined")Object.assign(module.exports,{bookPool,bookCounts});
